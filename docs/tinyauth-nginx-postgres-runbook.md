@@ -23,7 +23,7 @@
 
 说明：
 
-- `auth.users` / `auth.usersFile` 已被忽略；启动时如果检测到配置用户会打印警告；
+- `auth.users` / `auth.usersFile` / `auth.userAttributes` 已被忽略；启动时如果检测到这些配置会打印警告；
 - 用户由运维通过 SQL 直接维护，修改后**无需重启**，下次请求即生效；
 - 数据库中包含密码哈希与 TOTP 密钥，必须限制访问并纳入备份。
 
@@ -691,7 +691,7 @@ docker compose up -d
 | 502 Bad Gateway | Nginx 无法访问 Tinyauth | 检查 upstream 地址、容器网络、服务是否启动 |
 | 登录成功但业务侧拿不到 `Remote-User` | 未转发身份头 | 检查 `auth_request_set` 与 `proxy_set_header` |
 | 登录返回 401，但用户看起来存在 | `users` 表中没有该用户、`disabled=true`，或哈希不匹配 | 用 SQL 检查 `users` 表；确认 bcrypt 哈希完整 |
-| 启动日志出现 `Local users from auth.users/auth.usersFile are ignored` | 配置中仍有旧用户 | 删除 `auth.users` / `auth.usersFile`，改用 `users` 表 |
+| 启动日志出现 `Local users from auth.users/auth.usersFile/userAttributes are ignored` | 配置中仍有旧用户 | 删除 `auth.users` / `auth.usersFile` / `auth.userAttributes`，改用 `users` 表 |
 | 启动失败：`failed to migrate database` | 数据库权限不足 | 确认数据库/用户已创建，且有建表权限 |
 | 日志出现 `Trusted proxies are not configured` | 未配置 `trustedProxies` | 若使用 IP ACL，配置该值；否则可忽略 |
 | 登录失败且被锁定 | 默认 3 次失败锁 5 分钟 | 等待或调整 `loginMaxRetries` / `loginTimeout` |

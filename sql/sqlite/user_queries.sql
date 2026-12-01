@@ -1,6 +1,6 @@
 -- name: GetUserByUsername :one
 SELECT * FROM "users"
-WHERE "username" = ? AND "disabled" = FALSE;
+WHERE "username" = ?;
 
 -- name: CreateUser :one
 INSERT INTO "users" (

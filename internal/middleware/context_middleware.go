@@ -175,13 +175,16 @@ func (m *ContextMiddleware) cookieAuth(ctx context.Context, uuid string, ip stri
 		}
 
 		userContext.Local.Attributes = user.Attributes
+		userContext.Local.Name = user.Attributes.Name
 
-		if userContext.Local.Attributes.Name == "" {
-			userContext.Local.Attributes.Name = utils.Capitalize(user.Username)
+		if userContext.Local.Name == "" {
+			userContext.Local.Name = utils.Capitalize(user.Username)
 		}
 
-		if userContext.Local.Attributes.Email == "" {
-			userContext.Local.Attributes.Email = utils.CompileUserEmail(user.Username, m.runtime.CookieDomain)
+		userContext.Local.Email = user.Attributes.Email
+
+		if userContext.Local.Email == "" {
+			userContext.Local.Email = utils.CompileUserEmail(user.Username, m.runtime.CookieDomain)
 		}
 	case model.ProviderTailscale:
 		tailscaleContext, err := m.tailscaleWhois(ip)
@@ -318,11 +321,21 @@ func (m *ContextMiddleware) basicAuth(ctx context.Context, username string, pass
 			return nil, nil, fmt.Errorf("user not found locally: %w", err)
 		}
 
+		name := user.Attributes.Name
+		if name == "" {
+			name = utils.Capitalize(user.Username)
+		}
+
+		email := user.Attributes.Email
+		if email == "" {
+			email = utils.CompileUserEmail(user.Username, m.runtime.CookieDomain)
+		}
+
 		userContext.Local = &model.LocalContext{
 			BaseContext: model.BaseContext{
 				Username: user.Username,
-				Name:     utils.Capitalize(user.Username),
-				Email:    utils.CompileUserEmail(user.Username, m.runtime.CookieDomain),
+				Name:     name,
+				Email:    email,
 			},
 			Attributes: user.Attributes,
 		}

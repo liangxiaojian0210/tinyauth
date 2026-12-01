@@ -368,7 +368,7 @@ func TestMemoryStore(t *testing.T) {
 			},
 		},
 		{
-			description: "Disabled user is not returned",
+			description: "Disabled user is returned with disabled flag",
 			run: func(t *testing.T, s repository.Store) {
 				_, err := s.CreateUser(ctx, repository.CreateUserParams{
 					Username:     "disabled",
@@ -377,8 +377,9 @@ func TestMemoryStore(t *testing.T) {
 				})
 				require.NoError(t, err)
 
-				_, err = s.GetUserByUsername(ctx, "disabled")
-				assert.ErrorIs(t, err, repository.ErrNotFound)
+				got, err := s.GetUserByUsername(ctx, "disabled")
+				require.NoError(t, err)
+				assert.True(t, got.Disabled)
 			},
 		},
 		{

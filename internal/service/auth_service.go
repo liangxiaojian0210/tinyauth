@@ -31,6 +31,7 @@ const OAuthCleanupCount = 16
 
 var (
 	ErrUserNotFound = errors.New("user not found")
+	ErrUserDisabled = errors.New("user disabled")
 )
 
 // We either store params for redirecting to an app after OAuth login,
@@ -166,11 +167,13 @@ func (auth *AuthService) DummyPasswordCheck(password string) {
 }
 
 func (auth *AuthService) SearchUser(ctx context.Context, username string) (*model.UserSearch, error) {
-	if _, err := auth.GetLocalUser(ctx, username); err == nil {
+	if _, err := auth.lookupLocalUser(ctx, username); err == nil {
 		return &model.UserSearch{
 			Username: username,
 			Type:     model.UserLocal,
 		}, nil
+	} else if errors.Is(err, ErrUserDisabled) {
+		return nil, ErrUserNotFound
 	} else if !errors.Is(err, ErrUserNotFound) {
 		return nil, err
 	}
@@ -231,12 +234,26 @@ func (auth *AuthService) CheckUserPassword(ctx context.Context, search model.Use
 }
 
 func (auth *AuthService) GetLocalUser(ctx context.Context, username string) (*model.LocalUser, error) {
+	user, err := auth.lookupLocalUser(ctx, username)
+
+	if errors.Is(err, ErrUserDisabled) {
+		return nil, ErrUserNotFound
+	}
+
+	return user, err
+}
+
+func (auth *AuthService) lookupLocalUser(ctx context.Context, username string) (*model.LocalUser, error) {
 	user, err := auth.queries.GetUserByUsername(ctx, username)
 	if err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
 			return nil, ErrUserNotFound
 		}
 		return nil, fmt.Errorf("failed to get local user: %w", err)
+	}
+
+	if user.Disabled {
+		return nil, ErrUserDisabled
 	}
 
 	attributes := model.UserAttributes{}

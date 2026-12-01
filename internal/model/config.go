@@ -145,10 +145,10 @@ type ServerConfig struct {
 
 type AuthConfig struct {
 	IP                 IPConfig                  `description:"IP whitelisting config options." yaml:"ip,omitempty"`
-	Users              []string                  `description:"Comma-separated list of users (username:hashed_password)." yaml:"users,omitempty"`
+	Users              []string                  `description:"Deprecated: ignored; insert users into the users table instead." yaml:"users,omitempty"`
 	SubdomainsEnabled  bool                      `description:"Enable subdomains support." yaml:"subdomainsEnabled,omitempty"`
-	UserAttributes     map[string]UserAttributes `description:"Map of per-user OIDC attributes (username -> attributes)." yaml:"userAttributes,omitempty"`
-	UsersFile          string                    `description:"Path to the users file." yaml:"usersFile,omitempty"`
+	UserAttributes     map[string]UserAttributes `description:"Deprecated: ignored; store attributes in the users.attributes column instead." yaml:"userAttributes,omitempty"`
+	UsersFile          string                    `description:"Deprecated: ignored; insert users into the users table instead." yaml:"usersFile,omitempty"`
 	SecureCookie       bool                      `description:"Enable secure cookies." yaml:"secureCookie,omitempty"`
 	SessionExpiry      int                       `description:"Session expiry time in seconds." yaml:"sessionExpiry,omitempty"`
 	SessionMaxLifetime int                       `description:"Maximum session lifetime in seconds." yaml:"sessionMaxLifetime,omitempty"`

@@ -101,8 +101,8 @@ func (app *BootstrapApp) Setup() error {
 		return errors.New("session max lifetime cannot be less than session expiry")
 	}
 
-	if len(app.config.Auth.Users) > 0 || app.config.Auth.UsersFile != "" {
-		log.App.Warn().Msg("Local users from auth.users/auth.usersFile are ignored; insert users into the database instead")
+	if legacyConfigUsersConfigured(&app.config) {
+		log.App.Warn().Msg("Local users from auth.users/auth.usersFile/userAttributes are ignored; insert users into the database instead")
 	}
 
 	// load oauth whitelist
@@ -309,6 +309,10 @@ func (app *BootstrapApp) Setup() error {
 			}
 		}
 	}
+}
+
+func legacyConfigUsersConfigured(cfg *model.Config) bool {
+	return len(cfg.Auth.Users) > 0 || cfg.Auth.UsersFile != "" || len(cfg.Auth.UserAttributes) > 0
 }
 
 func (app *BootstrapApp) heartbeatRoutine(ctx context.Context) {

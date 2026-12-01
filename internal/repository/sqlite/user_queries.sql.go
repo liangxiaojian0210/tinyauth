@@ -51,7 +51,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 
 const getUserByUsername = `-- name: GetUserByUsername :one
 SELECT username, password_hash, totp_secret, attributes, disabled FROM "users"
-WHERE "username" = ? AND "disabled" = FALSE
+WHERE "username" = ?
 `
 
 func (q *Queries) GetUserByUsername(ctx context.Context, username string) (User, error) {

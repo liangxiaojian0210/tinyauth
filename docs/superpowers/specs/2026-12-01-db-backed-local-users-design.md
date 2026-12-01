@@ -128,7 +128,7 @@ CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 
 语义：
 
-- `GetUserByUsername` 只返回启用用户（SQL 条件 `disabled = FALSE`）；不存在或已禁用返回 `repository.ErrNotFound`；
+- `GetUserByUsername` 返回用户记录（包括 `disabled=true`）；不存在返回 `repository.ErrNotFound`。是否允许登录由 `AuthService` 判定：`GetLocalUser` 将禁用用户映射为 `ErrUserNotFound`，`SearchUser` 遇到禁用用户直接返回 `ErrUserNotFound`，不会回退到 LDAP；
 - `CreateUser` 供测试和将来的 CLI 使用，生产登录流程不调用；用户名重复时返回错误（与主键约束一致）。
 
 不提供 `CountUsers`：store 包装生成器目前只支持返回驱动结构体的方法，基本标量返回值会被错误地按 void 生成；当前也没有必须统计用户数的业务需求。
@@ -192,15 +192,16 @@ func (auth *AuthService) CheckUserPassword(ctx context.Context, search model.Use
 ### 7.2 行为
 
 - `GetLocalUser`：
-  1. 调用 `queries.GetUserByUsername(ctx, username)`；
-  2. `ErrNotFound` 返回 `ErrUserNotFound`；
+  1. 调用 `lookupLocalUser`，内部查询 `queries.GetUserByUsername(ctx, username)`；
+  2. `ErrNotFound` 返回 `ErrUserNotFound`；`disabled=true` 返回 `ErrUserDisabled`，`GetLocalUser` 再映射为 `ErrUserNotFound`；
   3. 其他错误原样返回；
   4. 将 `repository.User` 映射为 `model.LocalUser`；
   5. 解析 `attributes` JSON；失败时记录日志并使用空 `UserAttributes`。
 - `SearchUser`：
   1. 先查本地用户；命中返回 `model.UserLocal`；
-  2. 未命中原逻辑走 LDAP；
-  3. 数据库错误向上返回，不静默降级到 LDAP。
+  2. 本地用户已禁用时直接返回 `ErrUserNotFound`，不进入 LDAP 分支；
+  3. 未命中原逻辑走 LDAP；
+  4. 数据库错误向上返回，不静默降级到 LDAP。
 - `CheckUserPassword`：
   1. 本地用户查库并 `bcrypt.CompareHashAndPassword`；
   2. LDAP 分支保持不变。

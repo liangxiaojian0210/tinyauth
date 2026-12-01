@@ -106,6 +106,24 @@ func TestAuthServiceLocalUsers(t *testing.T) {
 		assert.ErrorIs(t, err, ErrUserNotFound)
 	})
 
+	t.Run("disabled local user does not fall back to ldap", func(t *testing.T) {
+		store := memory.New()
+		_, err := store.CreateUser(ctx, repository.CreateUserParams{
+			Username:     "alice",
+			PasswordHash: string(hash),
+			Disabled:     true,
+		})
+		require.NoError(t, err)
+
+		svc := newTestAuthService(t, store, nil)
+
+		_, err = svc.SearchUser(ctx, "alice")
+		assert.ErrorIs(t, err, ErrUserNotFound)
+
+		_, err = svc.lookupLocalUser(ctx, "alice")
+		assert.ErrorIs(t, err, ErrUserDisabled)
+	})
+
 	t.Run("database error is propagated", func(t *testing.T) {
 		svc := newTestAuthService(t, &failingStore{Store: memory.New()}, nil)
 
@@ -171,4 +189,48 @@ func TestAuthServiceLocalUsers(t *testing.T) {
 		require.NoError(t, err)
 		assert.Error(t, svc.CheckUserPassword(ctx, *search, "password"))
 	})
+}
+
+func TestIsEmailWhitelistedUsesProviderSpecificList(t *testing.T) {
+	log := logger.NewLogger().WithTestConfig()
+	log.Init()
+
+	policyEngine, err := NewPolicyEngine(PolicyEngineInput{
+		Log: log,
+		Config: &model.Config{
+			Auth: model.AuthConfig{
+				ACLs: model.ACLsConfig{
+					Policy: string(PolicyAllow),
+				},
+			},
+		},
+	})
+
+	require.NoError(t, err)
+
+	auth := &AuthService{
+		log: log,
+		runtime: &model.RuntimeConfig{
+			OAuthWhitelist: []string{"global@example.com"},
+			OAuthProviders: map[string]model.OAuthServiceConfig{
+				"github": {
+					Whitelist: []string{"github@example.com"},
+				},
+				"pocketid": {
+					Whitelist: []string{"pocket@example.com"},
+				},
+				"gitlab": {
+					Whitelist: []string{},
+				},
+			},
+		},
+		policyEngine: policyEngine,
+	}
+
+	assert.True(t, auth.IsEmailWhitelisted("github", "github@example.com"))
+	assert.False(t, auth.IsEmailWhitelisted("github", "pocket@example.com"))
+	assert.True(t, auth.IsEmailWhitelisted("pocketid", "pocket@example.com"))
+	assert.True(t, auth.IsEmailWhitelisted("google", "global@example.com"))
+	assert.True(t, auth.IsEmailWhitelisted("gitlab", "global@example.com"))
+	assert.False(t, auth.IsEmailWhitelisted("gitlab", "unknown@example.com"))
 }

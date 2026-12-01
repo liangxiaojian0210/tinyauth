@@ -31,7 +31,7 @@ func (s *Store) GetUserByUsername(_ context.Context, username string) (repositor
 	defer s.mu.RUnlock()
 
 	user, ok := s.users[username]
-	if !ok || user.Disabled {
+	if !ok {
 		return repository.User{}, repository.ErrNotFound
 	}
 	return user, nil

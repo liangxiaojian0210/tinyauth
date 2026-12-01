@@ -298,11 +298,46 @@ func TestContextMiddleware(t *testing.T) {
 				_, err = args.queries.CreateSession(context.Background(), params)
 				require.NoError(t, err)
 
-				req := httptest.NewRequest("GET", "/", nil)
+				req := httptest.NewRequest("GET", "/api/test", nil)
 				req.AddCookie(&http.Cookie{Name: runtime.SessionCookieName, Value: "disabled-session"})
 
 				userCtx, _ := args.do(req)
 				assert.Nil(t, userCtx)
+			},
+		},
+		{
+			description: "Local cookie session refreshes name and email from database attributes",
+			run: func(t *testing.T, args runArgs) {
+				params := repository.CreateSessionParams{
+					UUID:     "attr-refresh-session",
+					Username: "attruser",
+					Name:     "Old Name",
+					Email:    "old@example.com",
+					Provider: "local",
+					Expiry:   time.Now().Add(time.Hour).Unix(),
+				}
+				_, err := args.queries.CreateSession(context.Background(), params)
+				require.NoError(t, err)
+
+				req := httptest.NewRequest("GET", "/api/test", nil)
+				req.AddCookie(&http.Cookie{Name: runtime.SessionCookieName, Value: "attr-refresh-session"})
+
+				userCtx, _ := args.do(req)
+				require.NotNil(t, userCtx)
+				assert.Equal(t, "Alice Smith", userCtx.GetName())
+				assert.Equal(t, "alice@example.com", userCtx.GetEmail())
+			},
+		},
+		{
+			description: "Basic auth uses database attributes for name and email",
+			run: func(t *testing.T, args runArgs) {
+				req := httptest.NewRequest("GET", "/api/test", nil)
+				req.Header.Set("Authorization", "Basic "+utils.EncodeBasicAuth("attruser", "password"))
+
+				userCtx, _ := args.do(req)
+				require.NotNil(t, userCtx)
+				assert.Equal(t, "Alice Smith", userCtx.GetName())
+				assert.Equal(t, "alice@example.com", userCtx.GetEmail())
 			},
 		},
 	}
