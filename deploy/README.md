@@ -46,6 +46,8 @@ TINYAUTH_BASE_PATH=/sso
 TINYAUTH_NETWORK=myproject_default
 ```
 
+> `env.example` 中 `TINYAUTH_BASE_PATH` 默认是注释状态；`/sso` 模式需要手动取消注释或添加这一行。
+
 ### 3. 启动
 
 ```bash

@@ -6,6 +6,9 @@
 #   POSTGRES_PASSWORD
 #   TINYAUTH_APPURL
 #   TINYAUTH_NETWORK   (the Docker network shared with the Nginx container)
+#
+# Optional:
+#   TINYAUTH_BASE_PATH (e.g. /sso; empty for root or subdomain mode)
 
 services:
   postgres:

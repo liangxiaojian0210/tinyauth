@@ -1,3 +1,7 @@
+# Shared auth_request block.
+# Include this file in every protected business location:
+#   include /etc/nginx/conf.d/tinyauth-auth.inc;
+
 auth_request /_tinyauth;
 
 auth_request_set $tinyauth_user     $upstream_http_remote_user;

@@ -1,3 +1,7 @@
+# Host-installed Nginx deployment: Tinyauth + PostgreSQL.
+# This mode does not use TINYAUTH_BASE_PATH; Tinyauth is served at root
+# on 127.0.0.1:3000 and the host Nginx proxies to it.
+
 services:
   postgres:
     image: postgres:17-alpine
