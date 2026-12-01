@@ -362,7 +362,33 @@ location @tinyauth_login {
 }
 ```
 
-### 9.2 部署配置
+### 9.2 多个业务服务
+
+同一 hostname 下可以有多个业务前缀，Tinyauth 仍然只占 `/sso`：
+
+```nginx
+location /app1/ {
+    auth_request /_tinyauth;
+    # auth_request_set / proxy_set_header Remote-* ...
+    proxy_pass http://app1:8080;
+}
+
+location /app2/ {
+    auth_request /_tinyauth;
+    # auth_request_set / proxy_set_header Remote-* ...
+    proxy_pass http://app2:8080;
+}
+```
+
+说明：
+
+- `/_tinyauth` 只定义一次，所有受保护 location 共用；
+- `/sso` 保留给 Tinyauth，业务路径不要占用；
+- 会话和 Cookie 在同一 host 下自动共享；
+- 每个业务应用必须支持运行在自己的子路径下（业务侧约束）；
+- ACL 注意：Tinyauth 的静态 `apps` 配置按 domain 匹配，多个同域配置会报 `domain matched multiple apps`。如果需要按业务路径区分用户/组权限，使用一个域名配置 + `path.allow` / `path.block` 来区分。
+
+### 9.3 部署配置
 
 `deploy/docker-compose.tinyauth.yml`：
 
