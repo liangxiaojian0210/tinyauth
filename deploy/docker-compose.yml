@@ -1,0 +1,68 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: tinyauth
+      POSTGRES_USER: tinyauth
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?create deploy/.env from .env.example}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tinyauth -d tinyauth"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  tinyauth:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        VERSION: local
+        COMMIT_HASH: local
+        BUILD_TIMESTAMP: local
+        BUILD_TAGS: nomsgpack
+        LDFLAGS: -s -w
+    image: tinyauth:local
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Must match the browser-facing URL exactly.
+      TINYAUTH_APPURL: ${TINYAUTH_APPURL:?set TINYAUTH_APPURL in deploy/.env}
+
+      # Database: users, sessions and OIDC state live here.
+      TINYAUTH_DATABASE_DRIVER: postgres
+      TINYAUTH_DATABASE_PATH: postgres://tinyauth:${POSTGRES_PASSWORD}@postgres:5432/tinyauth?sslmode=disable
+
+      # HTTPS deployments must enable secure cookies.
+      TINYAUTH_AUTH_SECURECOOKIE: "true"
+
+      # auth.example.com and app.example.com must share a parent domain.
+      TINYAUTH_AUTH_SUBDOMAINSENABLED: "true"
+
+      # Recommended for new deployments when OIDC is used.
+      TINYAUTH_OIDC_LEGACYSUBENABLED: "false"
+
+      # Record login success/failure/logout.
+      TINYAUTH_LOG_STREAMS_AUDIT_ENABLED: "true"
+
+      # Optional: disable the anonymous heartbeat.
+      # TINYAUTH_ANALYTICS_ENABLED: "false"
+
+      # Optional: only needed for IP-based ACLs. See deploy/README.md.
+      # TINYAUTH_AUTH_TRUSTEDPROXIES: 172.17.0.1
+
+    # Only reachable from the host, so the host Nginx can reverse proxy to it.
+    # Do not expose this port to the public internet.
+    #
+    # If Nginx also runs in Docker: remove this ports block, attach tinyauth
+    # to the Nginx network, and use http://tinyauth:3000 in the Nginx config.
+    # See docs/build-and-deploy-guide.md section 6.5.
+    ports:
+      - "127.0.0.1:3000:3000"
+
+volumes:
+  pgdata:
