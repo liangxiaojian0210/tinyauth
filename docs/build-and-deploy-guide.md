@@ -262,6 +262,9 @@ POSTGRES_PASSWORD=替换为强随机密码
 
 TINYAUTH_APPURL=https://auth.example.com
 
+# 本节是子域名模式：必须为空/未设置
+TINYAUTH_BASE_PATH=
+
 # 第 2.2 步找到的网络名
 TINYAUTH_NETWORK=myproject_default
 ```

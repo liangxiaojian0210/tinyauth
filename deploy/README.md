@@ -118,6 +118,8 @@ chmod 600 .env
 ```dotenv
 POSTGRES_PASSWORD=用 openssl rand -hex 32 生成
 TINYAUTH_APPURL=https://auth.example.com
+# 子域名模式必须为空/未设置，不要保留 env.example 里的注释行
+TINYAUTH_BASE_PATH=
 TINYAUTH_NETWORK=myproject_default
 ```
 
