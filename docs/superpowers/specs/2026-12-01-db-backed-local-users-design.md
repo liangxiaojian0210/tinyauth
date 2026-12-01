@@ -123,15 +123,15 @@ type CreateUserParams struct {
 ```go
 // Users
 GetUserByUsername(ctx context.Context, username string) (User, error)
-CountUsers(ctx context.Context) (int64, error)
 CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 ```
 
 语义：
 
 - `GetUserByUsername` 只返回启用用户（SQL 条件 `disabled = FALSE`）；不存在或已禁用返回 `repository.ErrNotFound`；
-- `CountUsers` 只统计启用用户；
-- `CreateUser` 供测试和将来的 CLI 使用，生产登录流程不调用。
+- `CreateUser` 供测试和将来的 CLI 使用，生产登录流程不调用；用户名重复时返回错误（与主键约束一致）。
+
+不提供 `CountUsers`：store 包装生成器目前只支持返回驱动结构体的方法，基本标量返回值会被错误地按 void 生成；当前也没有必须统计用户数的业务需求。
 
 ### 6.3 SQL 与生成
 
@@ -171,8 +171,9 @@ make gen
 在 `internal/repository/memory/` 增加：
 
 - `Store.users map[string]repository.User`
-- `user_queries.go` 实现三个方法，使用现有 `sync.RWMutex`；
-- 禁用用户不参与查询与计数，与 SQL 语义一致。
+- `user_queries.go` 实现两个方法，使用现有 `sync.RWMutex`；
+- 禁用用户不参与查询，与 SQL 语义一致；
+- 重复创建同名用户返回错误，与 SQL 主键约束一致。
 
 ## 7. Service 层
 
@@ -204,7 +205,7 @@ func (auth *AuthService) CheckUserPassword(ctx context.Context, search model.Use
   1. 本地用户查库并 `bcrypt.CompareHashAndPassword`；
   2. LDAP 分支保持不变。
 - 删除 `LocalAuthConfigured()`。
-- `calculateLockdownLimit()` 使用 `queries.CountUsers(ctx)` 代替 `len(runtime.LocalUsers)`；查询失败按 0 处理，保留 256 下限。
+- `calculateLockdownLimit()` 不再统计本地用户数（按 0 处理，保留 256 下限）；LDAP 用户计数保持原逻辑。
 
 ### 7.3 RuntimeConfig
 
@@ -263,7 +264,7 @@ VALUES ('alice', '$2a$10$...', '', '{}', false);
 
 ### 10.2 新增
 
-- memory 驱动 users 方法：创建、查询、禁用、计数；
+- memory 驱动 users 方法：创建、查询、禁用、重复创建；
 - 登录成功（数据库用户）；
 - 用户不存在；
 - `disabled=true` 无法登录；
