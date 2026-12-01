@@ -1,5 +1,5 @@
 # Site builder
-FROM node:26.10-alpine3.23 AS frontend-builder
+FROM docker.1ms.run/node:26.10-alpine3.23 AS frontend-builder
 
 WORKDIR /frontend
 
@@ -22,7 +22,7 @@ COPY ./frontend/vite.config.ts ./
 RUN pnpm run build
 
 # Builder
-FROM golang:1.26-alpine3.23 AS builder
+FROM docker.1ms.run/golang:1.26-alpine3.23 AS builder
 
 ARG VERSION
 ARG COMMIT_HASH
@@ -49,7 +49,7 @@ RUN CGO_ENABLED=0 go build -tags "${BUILD_TAGS}" -ldflags "${LDFLAGS} \
     -o tinyauth ./cmd/tinyauth
 
 # Runner
-FROM alpine:3.24 AS runner
+FROM docker.1ms.run/alpine:3.24 AS runner
 
 WORKDIR /tinyauth
 

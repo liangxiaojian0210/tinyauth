@@ -14,12 +14,11 @@ GIN_BUILD_TAGS := nomsgpack
 BUILD_TAGS = $(GIN_BUILD_TAGS)
 
 # Development vars
-DEV_COMPOSE := $(shell test -f "docker-compose.test.yml" && echo "docker-compose.test.yml" || echo "docker-compose.dev.yml" )
-PROD_COMPOSE := $(shell test -f "docker-compose.test.prod.yml" && echo "docker-compose.test.prod.yml" || echo "docker-compose.example.yml" )
+DEV_COMPOSE := $(shell test -f "deploy/dev/docker-compose.test.yml" && echo "deploy/dev/docker-compose.test.yml" || echo "deploy/dev/docker-compose.yml" )
 
 .DEFAULT_GOAL := binary
 
-.PHONY: gen deps clean-data clean-webui webui binary binary-linux-amd64 binary-linux-arm64 test vet test-race dev prod sql generate docker docker-distroless tools
+.PHONY: gen deps clean-data clean-webui webui binary binary-linux-amd64 binary-linux-arm64 test vet test-race dev sql generate docker docker-distroless tools
 
 # Tools
 tools:
@@ -85,7 +84,7 @@ dev:
 
 # Production
 prod:
-	docker compose -f $(PROD_COMPOSE) up --force-recreate --pull=always --remove-orphans
+	docker compose -f deploy/docker-compose.yml up -d --build --force-recreate --remove-orphans
 
 # SQL
 sql:
@@ -105,7 +104,7 @@ docker:
 		--build-arg=COMMIT_HASH=$(COMMIT_HASH) \
 		--build-arg=BUILD_TIMESTAMP=$(BUILD_TIMESTAMP) \
 		--build-arg=BUILD_TAGS=$(BUILD_TAGS) \
-		-f Dockerfile .
+		-f deploy/Dockerfile .
 
 # Docker image distroless
 docker-distroless:
@@ -114,7 +113,7 @@ docker-distroless:
 		--build-arg=COMMIT_HASH=$(COMMIT_HASH) \
 		--build-arg=BUILD_TIMESTAMP=$(BUILD_TIMESTAMP) \
 		--build-arg=BUILD_TAGS=$(BUILD_TAGS) \
-		-f Dockerfile.distroless .
+		-f deploy/Dockerfile.distroless .
 
 # Lint the frontend
 lint-webui:

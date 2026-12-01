@@ -36,7 +36,7 @@ For the REST framework we use Gin. However, functions or methods should avoid us
 
 When you need to log in the backend, use the injected logger, **NOT** the global zerolog struct.
 
-In case you need toolchain versions, you can find the Node + Go version in the `Dockerfile` and the PNPM version in the `package.json` file inside the `frontend` directory.
+In case you need toolchain versions, you can find the Node + Go version in the `deploy/Dockerfile` and the PNPM version in the `package.json` file inside the `frontend` directory.
 
 Tinyauth uses Semantic Versioning (SemVer) for versions.
 
@@ -101,7 +101,7 @@ Tinyauth uses a Makefile for simplifying development. A reference of the availab
 - `vet` - Vet the Go backend.
 - `test-race` - Test the Go backend with the race detector enabled.
 - `dev` - Start the Docker-based development server.
-- `prod` - Start the Docker-based production deployment (used for testing pre-releases).
+- `prod` - Start the Docker-based production deployment from `deploy/docker-compose.yml`.
 - `sql` - Generate the SQLC repositories.
 - `gen` - Update Go code-gen.
 - `docker` - Build the Docker image for the current system.

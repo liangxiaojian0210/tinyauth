@@ -67,8 +67,8 @@ make binary
 ```
 
 > [!NOTE]
-> Copying the example `docker-compose.dev.yml` file to `docker-compose.test.yml`
-  is recommended to prevent accidental commits of sensitive information. The make recipe will automatically use `docker-compose.test.yml` as well as `docker-compose.test.prod.yml` (for the `make prod` recipe) if it exists.
+> Copying `deploy/dev/docker-compose.yml` to `deploy/dev/docker-compose.test.yml`
+  is recommended to prevent accidental commits of sensitive information. The make recipe will automatically use `deploy/dev/docker-compose.test.yml` if it exists.
 
 ## Enabling Git hooks
 

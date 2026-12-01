@@ -4,7 +4,7 @@
 >
 > **目标**：业务保持在 `/app1/`、`/app2/` 等路径；Tinyauth 部署在 `/sso/`；用户存储在 PostgreSQL；所有服务容器化。
 >
-> 本文按这个场景编写。宿主机 Nginx 模式见附录 C；其他历史模式不再在本文展开。
+> 本文按这个场景编写。所有部署文件都在 `deploy/` 下。
 
 ---
 
@@ -83,7 +83,7 @@ docker network connect tinyauth-net <app1-container>
 ```bash
 docker build \
   -t tinyauth:local \
-  -f Dockerfile \
+  -f deploy/Dockerfile \
   --build-arg VERSION=local \
   --build-arg COMMIT_HASH="$(git rev-parse --short HEAD)" \
   --build-arg BUILD_TIMESTAMP="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
@@ -112,6 +112,7 @@ docker buildx create --name tinyauth-builder --use
 docker buildx build \
   --platform linux/amd64,linux/arm64 \
   -t registry.example.com/tinyauth:local \
+  -f deploy/Dockerfile \
   --build-arg VERSION=local \
   --build-arg COMMIT_HASH="$(git rev-parse --short HEAD)" \
   --build-arg BUILD_TIMESTAMP="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
@@ -135,7 +136,7 @@ docker buildx build \
 
 ## 4. 部署 Tinyauth 和 PostgreSQL
 
-使用 [deploy/docker-compose.tinyauth.yml](../deploy/docker-compose.tinyauth.yml)。
+使用 [deploy/docker-compose.yml](../deploy/docker-compose.yml)。
 
 ### 4.1 准备 `.env`
 
@@ -166,14 +167,14 @@ TINYAUTH_NETWORK=myproject_default
 
 ```bash
 cd deploy
-docker compose -f docker-compose.tinyauth.yml up -d --build
-docker compose -f docker-compose.tinyauth.yml logs -f tinyauth
+docker compose -f docker-compose.yml up -d --build
+docker compose -f docker-compose.yml logs -f tinyauth
 ```
 
 ### 4.3 验证迁移
 
 ```bash
-docker compose -f docker-compose.tinyauth.yml exec postgres \
+docker compose -f docker-compose.yml exec postgres \
   psql -U tinyauth -d tinyauth -c '\dt'
 ```
 
@@ -201,7 +202,7 @@ docker exec <nginx-container> wget -qO- http://tinyauth:3000/api/healthz
 
 ```bash
 cd deploy
-docker compose -f docker-compose.tinyauth.yml run --rm tinyauth user create --interactive
+docker compose -f docker-compose.yml run --rm tinyauth user create --interactive
 ```
 
 输出示例：
@@ -214,7 +215,7 @@ VALUES ('alice', '$2a$10$...', '', '{}', false);
 执行：
 
 ```bash
-docker compose -f docker-compose.tinyauth.yml exec postgres \
+docker compose -f docker-compose.yml exec postgres \
   psql -U tinyauth -d tinyauth
 ```
 
@@ -223,7 +224,7 @@ docker compose -f docker-compose.tinyauth.yml exec postgres \
 可选 TOTP：
 
 ```bash
-docker compose -f docker-compose.tinyauth.yml run --rm tinyauth totp generate --interactive
+docker compose -f docker-compose.yml run --rm tinyauth totp generate --interactive
 # 输入 alice:$2a$10$...
 # 执行输出中的 UPDATE users SET totp_secret = ...
 ```
@@ -391,22 +392,22 @@ curl -sk https://example.com/sso/login | grep -o '<base href="[^"]*">'
 ### 8.1 日志
 
 ```bash
-docker compose -f docker-compose.tinyauth.yml logs -f tinyauth
-docker compose -f docker-compose.tinyauth.yml ps
+docker compose -f docker-compose.yml logs -f tinyauth
+docker compose -f docker-compose.yml ps
 ```
 
 ### 8.2 备份与恢复
 
 ```bash
 # 备份
-docker compose -f docker-compose.tinyauth.yml exec postgres \
+docker compose -f docker-compose.yml exec postgres \
   pg_dump -U tinyauth tinyauth > tinyauth_backup.sql
 
 # 恢复
-docker compose -f docker-compose.tinyauth.yml stop tinyauth
-docker compose -f docker-compose.tinyauth.yml exec -T postgres \
+docker compose -f docker-compose.yml stop tinyauth
+docker compose -f docker-compose.yml exec -T postgres \
   psql -U tinyauth -d tinyauth < tinyauth_backup.sql
-docker compose -f docker-compose.tinyauth.yml start tinyauth
+docker compose -f docker-compose.yml start tinyauth
 ```
 
 数据库包含密码哈希与 TOTP 密钥，备份文件按敏感数据保护。
@@ -415,7 +416,7 @@ docker compose -f docker-compose.tinyauth.yml start tinyauth
 
 ```bash
 cd deploy
-docker compose -f docker-compose.tinyauth.yml up -d --build
+docker compose -f docker-compose.yml up -d --build
 docker exec <nginx-container> nginx -s reload   # 避免 DNS 缓存导致 502
 ```
 
@@ -536,34 +537,28 @@ location /sso/ {
 
 ---
 
-## 附录 C：宿主机 Nginx 模式（备选）
-
-Nginx 直接安装在宿主机时：
-
-- 使用 [deploy/docker-compose.yml](../deploy/docker-compose.yml)（发布 `127.0.0.1:3000`）；
-- 使用 [deploy/nginx/tinyauth.conf](../deploy/nginx/tinyauth.conf)（upstream 为 `127.0.0.1:3000`）；
-- 其余步骤相同。
-
----
-
-## 附录 D：文件清单
+## 附录 C：文件清单
 
 ```text
 deploy/
-├── docker-compose.tinyauth.yml    # 全容器部署（/sso）
-├── docker-compose.yml             # 宿主机 Nginx 方案
+├── Dockerfile                     # 生产镜像
+├── Dockerfile.distroless          # CI release 镜像
+├── docker-compose.yml             # 生产 /sso 部署
 ├── env.example                    # 环境变量模板
 ├── nginx/
 │   ├── tinyauth.sso.conf          # 单域名 /sso 主配置
 │   ├── tinyauth.sso.test.conf     # 无域名测试环境（HTTP + hosts）
-│   ├── tinyauth-auth.inc          # 多业务 location 共用的鉴权片段
-│   └── tinyauth.conf              # 宿主机 Nginx
+│   └── tinyauth-auth.inc          # 多业务 location 共用的鉴权片段
+├── dev/
+│   ├── Dockerfile.dev             # 本地开发镜像（air + dlv）
+│   ├── air.toml                   # air 热重载配置
+│   └── docker-compose.yml         # 本地开发栈（Traefik + Vite + SQLite）
 └── README.md
 ```
 
 ---
 
-## 附录 E：无域名的测试环境
+## 附录 D：无域名的测试环境
 
 测试环境没有域名时，**不能**直接用 IP 作为 `TINYAUTH_APPURL`：
 
@@ -654,6 +649,6 @@ docker run -d --name whoami --network <network> traefik/whoami
 
 ---
 
-## 附录 F：与开发栈的区别
+## 附录 E：与开发栈的区别
 
-`docker-compose.dev.yml` 是本地开发栈：Traefik + Vite + SQLite + air 热重载。它**不用于**本文的部署，也不验证你的 Nginx 和 PostgreSQL。不要混用。
+`deploy/dev/docker-compose.yml` 是本地开发栈：Traefik + Vite + SQLite + air 热重载。它**不用于**本文的部署，也不验证你的 Nginx 和 PostgreSQL。不要混用。

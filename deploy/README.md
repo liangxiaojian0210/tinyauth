@@ -6,8 +6,8 @@
 
 | 方式 | Compose | Nginx 配置 | 场景 |
 |---|---|---|---|
-| **单域名 + `/sso`（当前场景）** | `docker-compose.tinyauth.yml` | `nginx/tinyauth.sso.conf` + `nginx/tinyauth-auth.inc` | 一个 hostname/端口 |
-| 无域名测试环境 | `docker-compose.tinyauth.yml` | `nginx/tinyauth.sso.test.conf` + `nginx/tinyauth-auth.inc` | 假域名 + 客户端 hosts |
+| **单域名 + `/sso`（当前场景）** | `docker-compose.yml` | `nginx/tinyauth.sso.conf` + `nginx/tinyauth-auth.inc` | 一个 hostname/端口 |
+| 无域名测试环境 | `docker-compose.yml` | `nginx/tinyauth.sso.test.conf` + `nginx/tinyauth-auth.inc` | 假域名 + 客户端 hosts |
 
 完整构建与部署说明见 [../docs/build-and-deploy-guide.md](../docs/build-and-deploy-guide.md)。
 
@@ -50,15 +50,15 @@ TINYAUTH_NETWORK=myproject_default
 ### 3. 启动
 
 ```bash
-docker compose -f docker-compose.tinyauth.yml up -d --build
-docker compose -f docker-compose.tinyauth.yml logs -f tinyauth
+docker compose -f docker-compose.yml up -d --build
+docker compose -f docker-compose.yml logs -f tinyauth
 ```
 
 ### 4. 创建用户
 
 ```bash
-docker compose -f docker-compose.tinyauth.yml run --rm tinyauth user create --interactive
-docker compose -f docker-compose.tinyauth.yml exec postgres psql -U tinyauth -d tinyauth
+docker compose -f docker-compose.yml run --rm tinyauth user create --interactive
+docker compose -f docker-compose.yml exec postgres psql -U tinyauth -d tinyauth
 ```
 
 ### 5. 配置 Nginx
@@ -100,14 +100,4 @@ docker exec <nginx-container> \
 3. Nginx 使用 `nginx/tinyauth.sso.test.conf`（HTTP、`listen 80`）；
 4. 浏览器访问 `http://app.example.com:8080/sso/login`。
 
-完整步骤见 `docs/build-and-deploy-guide.md` 附录 F。
-
----
-
-## 其他模板
-
-以下文件保留在目录中，但**不适用于当前单域名场景**：
-
-- `docker-compose.yml` + `nginx/tinyauth.conf`：宿主机 Nginx 模式。
-
-当前环境请使用上面的 `/sso` 配置。
+完整步骤见 `docs/build-and-deploy-guide.md` 附录 D。

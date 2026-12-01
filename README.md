@@ -36,7 +36,7 @@ As of 2026-06-25, Tinyauth v5.1.0 is OpenID Certified™ for Basic OP. You can f
 
 ## Getting Started
 
-You can get started with Tinyauth by following the guide in the [documentation](https://tinyauth.app/docs/getting-started). There is also an available [docker-compose](./docker-compose.example.yml) file that has Traefik, Whoami and Tinyauth to demonstrate its capabilities (keep in mind that this file lives in the development branch so it may have updates that are not yet released).
+You can get started with Tinyauth by following the guide in the [documentation](https://tinyauth.app/docs/getting-started). Nginx + PostgreSQL deployment templates are available in the [deploy](./deploy/) directory.
 
 ## Demo
 

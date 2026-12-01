@@ -1,6 +1,14 @@
-# Host-installed Nginx deployment: Tinyauth + PostgreSQL.
-# This mode does not use TINYAUTH_BASE_PATH; Tinyauth is served at root
-# on 127.0.0.1:3000 and the host Nginx proxies to it.
+# All-container deployment: Tinyauth + PostgreSQL join the existing
+# Nginx network. The existing Nginx container reaches Tinyauth as
+# http://tinyauth:3000 on the shared external network.
+#
+# Required values in deploy/.env:
+#   POSTGRES_PASSWORD
+#   TINYAUTH_APPURL
+#   TINYAUTH_NETWORK   (the Docker network shared with the Nginx container)
+#
+# Optional:
+#   TINYAUTH_BASE_PATH (e.g. /sso; empty for root or subdomain mode)
 
 services:
   postgres:
@@ -9,19 +17,21 @@ services:
     environment:
       POSTGRES_DB: tinyauth
       POSTGRES_USER: tinyauth
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?create deploy/.env from .env.example}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?create deploy/.env from env.example}
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - tinyauth_pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U tinyauth -d tinyauth"]
       interval: 5s
       timeout: 5s
       retries: 10
+    networks:
+      - tinyauth
 
   tinyauth:
     build:
       context: ..
-      dockerfile: Dockerfile
+      dockerfile: deploy/Dockerfile
       args:
         VERSION: local
         COMMIT_HASH: local
@@ -34,39 +44,35 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      # Must match the browser-facing URL exactly.
       TINYAUTH_APPURL: ${TINYAUTH_APPURL:?set TINYAUTH_APPURL in deploy/.env}
+      TINYAUTH_BASE_PATH: ${TINYAUTH_BASE_PATH:-}
 
-      # Database: users, sessions and OIDC state live here.
       TINYAUTH_DATABASE_DRIVER: postgres
       TINYAUTH_DATABASE_PATH: postgres://tinyauth:${POSTGRES_PASSWORD}@postgres:5432/tinyauth?sslmode=disable
 
-      # HTTPS deployments must enable secure cookies.
       TINYAUTH_AUTH_SECURECOOKIE: "true"
-
-      # auth.example.com and app.example.com must share a parent domain.
       TINYAUTH_AUTH_SUBDOMAINSENABLED: "true"
-
-      # Recommended for new deployments when OIDC is used.
       TINYAUTH_OIDC_LEGACYSUBENABLED: "false"
-
-      # Record login success/failure/logout.
       TINYAUTH_LOG_STREAMS_AUDIT_ENABLED: "true"
 
       # Optional: disable the anonymous heartbeat.
       # TINYAUTH_ANALYTICS_ENABLED: "false"
 
-      # Optional: only needed for IP-based ACLs. See deploy/README.md.
-      # TINYAUTH_AUTH_TRUSTEDPROXIES: 172.17.0.1
+      # Optional: only needed for IP ACLs. Since Tinyauth sees the Nginx
+      # container IP, trust that address or its network intentionally.
+      # TINYAUTH_AUTH_TRUSTEDPROXIES: 172.20.0.10
 
-    # Only reachable from the host, so the host Nginx can reverse proxy to it.
-    # Do not expose this port to the public internet.
-    #
-    # If Nginx also runs in Docker: remove this ports block, attach tinyauth
-    # to the Nginx network, and use http://tinyauth:3000 in the Nginx config.
-    # See docs/build-and-deploy-guide.md section 6.5.
-    ports:
-      - "127.0.0.1:3000:3000"
+    # No ports: only containers on the shared network can reach Tinyauth.
+    networks:
+      - tinyauth
+      - proxy
+
+networks:
+  tinyauth:
+
+  proxy:
+    external: true
+    name: ${TINYAUTH_NETWORK:?set TINYAUTH_NETWORK in deploy/.env}
 
 volumes:
-  pgdata:
+  tinyauth_pgdata:

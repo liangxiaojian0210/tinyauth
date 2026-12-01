@@ -393,7 +393,7 @@ location /app2/ {
 
 ### 9.3 部署配置
 
-`deploy/docker-compose.tinyauth.yml`：
+`deploy/docker-compose.yml`：
 
 ```yaml
 environment:

@@ -8,6 +8,7 @@
 
 # test docker compose
 /docker-compose.test*
+/deploy/dev/docker-compose.test*
 
 # users file
 /users.txt

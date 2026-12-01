@@ -14,7 +14,7 @@ services:
   tinyauth:
     build:
       context: ../
-      dockerfile: Dockerfile
+      dockerfile: deploy/Dockerfile
       args:
         - VERSION=e2e
         - BUILD_TAGS=nomsgpack
