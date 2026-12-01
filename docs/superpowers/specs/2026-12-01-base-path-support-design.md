@@ -77,6 +77,8 @@ TINYAUTH_APPURL=https://your-domain.com
 TINYAUTH_BASE_PATH=/sso
 ```
 
+> paerser 对字段 `BasePath` 的原生环境变量名是 `TINYAUTH_BASEPATH`。为了兼容更易读的写法，`loader_env.go` 会把 `TINYAUTH_BASE_PATH` 映射为 `TINYAUTH_BASEPATH`；两者等价，不要同时设置不同的值。
+
 ### 5.2 归一化与校验
 
 新增：
@@ -150,7 +152,8 @@ Nginx 内部鉴权子请求：
 
 - `internal/model/config.go`：新增 `BasePath`。
 - `internal/model/runtime.go`：新增 `BasePath`。
-- `internal/utils/base_path.go`（新文件）：`NormalizeBasePath`、`ComposeAppURL`。
+- `internal/utils/base_path.go`（新文件）：`NormalizeBasePath`、`ComposeAppURL`、`ResolveAppURL`。
+- `internal/utils/loaders/loader_env.go`：支持 `TINYAUTH_BASE_PATH` → `TINYAUTH_BASEPATH` 别名。
 - `internal/bootstrap/app_bootstrap.go`：
   - 校验 AppURL 不含路径；
   - 计算 base path 和 runtime AppURL；
@@ -436,6 +439,9 @@ environment:
   - `https://example.com` + `/sso` → `https://example.com/sso`
   - 空前缀 → 原 origin
 - AppURL 带路径 → 启动错误。
+- `TINYAUTH_BASE_PATH` 别名：
+  - 只设置别名时，等价于 `TINYAUTH_BASEPATH`；
+  - 两者同时存在时，优先使用 `TINYAUTH_BASEPATH`。
 - UI 中间件：
   - `GET /login` 返回的 HTML 包含 `<base href="/sso/">` 和 `window.__TINYAUTH_BASE_PATH__ = "/sso";`；
   - base path 为空时包含 `<base href="/">` 和空字符串；
