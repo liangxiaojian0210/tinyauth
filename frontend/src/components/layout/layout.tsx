@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { DomainWarning } from "../domain-warning/domain-warning";
 import { QuickActions } from "../quick-actions/quick-actions";
 import { isTrustedDomain } from "@/lib/hooks/redirect-uri";
+import { resolveAssetUrl } from "@/lib/base-path";
 
 const BaseLayout = ({ children }: { children: React.ReactNode }) => {
   const { ui } = useAppContext();
@@ -19,7 +20,7 @@ const BaseLayout = ({ children }: { children: React.ReactNode }) => {
         ui.backgroundCss
           ? { background: ui.backgroundCss }
           : {
-              backgroundImage: `url(${ui.backgroundImage})`,
+              backgroundImage: `url(${resolveAssetUrl(ui.backgroundImage)})`,
               backgroundSize: "cover",
               backgroundPosition: "center",
             }

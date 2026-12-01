@@ -15,6 +15,7 @@ import {
     searchParamsFromObject,
     useScreenParams,
 } from "@/lib/hooks/screen-params";
+import { withBasePath } from "@/lib/base-path";
 
 export const ForgotPasswordPage = () => {
   const { ui } = useAppContext();
@@ -49,7 +50,7 @@ export const ForgotPasswordPage = () => {
           className="w-full"
           variant="outline"
           onClick={() => {
-            window.location.replace(`/login${compiledParams}`);
+            window.location.replace(withBasePath(`/login${compiledParams}`));
           }}
         >
           {t("backToLoginButton")}

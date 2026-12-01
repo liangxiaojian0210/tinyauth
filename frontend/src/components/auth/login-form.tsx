@@ -11,6 +11,7 @@ import {
   FormMessage,
 } from "../ui/form";
 import { loginSchema, LoginSchema } from "@/schemas/login-schema";
+import { withBasePath } from "@/lib/base-path";
 import z from "zod";
 
 interface Props {
@@ -71,11 +72,11 @@ export const LoginForm = (props: Props) => {
                   />
                 </FormControl>
                 <a
-                  href="/forgot-password"
+                  href={withBasePath("/forgot-password")}
                   onClick={(e) => {
                     e.preventDefault();
                     window.location.replace(
-                      `/forgot-password${props.params ? `${props.params}` : ""}`,
+                      withBasePath(`/forgot-password${props.params ? `${props.params}` : ""}`),
                     );
                   }}
                   className="text-muted-foreground hover:text-muted-foreground/80 text-sm absolute right-0 bottom-[2.565rem] max-w-40 truncate" // 2.565 is *just* perfect

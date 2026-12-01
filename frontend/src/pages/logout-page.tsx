@@ -20,6 +20,7 @@ import {
   searchParamsFromObject,
   useScreenParams,
 } from "@/lib/hooks/screen-params";
+import { withBasePath } from "@/lib/base-path";
 
 export const LogoutPage = () => {
   const { auth, oauth, tailscale } = useUserContext();
@@ -46,7 +47,7 @@ export const LogoutPage = () => {
       });
 
       redirectTimer.current = window.setTimeout(() => {
-        window.location.replace(`/login${compiledParams}`);
+        window.location.replace(withBasePath(`/login${compiledParams}`));
       }, 500);
     },
     onError: () => {

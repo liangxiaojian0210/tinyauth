@@ -29,6 +29,7 @@ import {
   searchParamsFromObject,
   useScreenParams,
 } from "@/lib/hooks/screen-params";
+import { withBasePath } from "@/lib/base-path";
 import { useLoginFor } from "@/lib/hooks/login-for";
 
 const iconMap: Record<string, React.ReactNode> = {
@@ -127,7 +128,7 @@ export const LoginPage = () => {
     mutationKey: ["login"],
     onSuccess: (data) => {
       if (data.data.totpPending) {
-        window.location.replace(`/totp${compiledParams}`);
+        window.location.replace(withBasePath(`/totp${compiledParams}`));
         return;
       }
 
@@ -136,7 +137,7 @@ export const LoginPage = () => {
       });
 
       redirectTimer.current = window.setTimeout(() => {
-        window.location.replace(loginForUrl);
+        window.location.replace(withBasePath(loginForUrl));
       }, 500);
     },
     onError: (error: AxiosError) => {
@@ -159,7 +160,7 @@ export const LoginPage = () => {
         });
 
         redirectTimer.current = window.setTimeout(() => {
-          window.location.replace(loginForUrl);
+          window.location.replace(withBasePath(loginForUrl));
         }, 500);
       },
       onError: () => {
