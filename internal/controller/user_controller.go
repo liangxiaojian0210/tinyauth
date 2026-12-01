@@ -76,7 +76,7 @@ func (controller *UserController) loginHandler(c *gin.Context) {
 	var search *model.UserSearch
 
 	err = controller.auth.WithLoginAttempt(req.Username, func(actions cache.CacheStoreActions[service.LoginAttempt]) error {
-		search, err = controller.auth.SearchUser(req.Username)
+		search, err = controller.auth.SearchUser(c.Request.Context(), req.Username)
 
 		if err != nil {
 			if errors.Is(err, service.ErrUserNotFound) {
@@ -111,7 +111,7 @@ func (controller *UserController) loginHandler(c *gin.Context) {
 			return fmt.Errorf("account locked")
 		}
 
-		if err = controller.auth.CheckUserPassword(*search, req.Password); err != nil {
+		if err = controller.auth.CheckUserPassword(c.Request.Context(), *search, req.Password); err != nil {
 			controller.log.App.Warn().Str("username", req.Username).Msg("Invalid password during login attempt")
 			controller.auth.RecordLoginAttempt(req.Username, false, actions)
 			controller.log.AuditLoginFailure(req.Username, search.Type.String(), c.ClientIP(), "invalid password")
@@ -132,10 +132,10 @@ func (controller *UserController) loginHandler(c *gin.Context) {
 	var localUser *model.LocalUser
 
 	if search.Type == model.UserLocal {
-		localUser = controller.auth.GetLocalUser(req.Username)
+		localUser, err = controller.auth.GetLocalUser(c.Request.Context(), req.Username)
 
-		if localUser == nil {
-			controller.log.App.Error().Str("username", req.Username).Msg("Local user not found after successful password verification")
+		if err != nil {
+			controller.log.App.Error().Err(err).Str("username", req.Username).Msg("Local user not found after successful password verification")
 			c.JSON(401, gin.H{
 				"status":  401,
 				"message": "Unauthorized",
@@ -348,10 +348,10 @@ func (controller *UserController) totpHandler(c *gin.Context) {
 			return fmt.Errorf("account locked")
 		}
 
-		user = controller.auth.GetLocalUser(context.GetUsername())
+		user, err = controller.auth.GetLocalUser(c.Request.Context(), context.GetUsername())
 
-		if user == nil {
-			controller.log.App.Error().Str("username", context.GetUsername()).Msg("Local user not found during TOTP verification")
+		if err != nil {
+			controller.log.App.Error().Err(err).Str("username", context.GetUsername()).Msg("Local user not found during TOTP verification")
 			c.JSON(401, gin.H{
 				"status":  401,
 				"message": "Unauthorized",

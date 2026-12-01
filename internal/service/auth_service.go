@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"crypto/rand"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math/big"
@@ -164,12 +165,14 @@ func (auth *AuthService) DummyPasswordCheck(password string) {
 	bcrypt.CompareHashAndPassword([]byte(auth.dummyHash), []byte(password))
 }
 
-func (auth *AuthService) SearchUser(username string) (*model.UserSearch, error) {
-	if auth.GetLocalUser(username) != nil {
+func (auth *AuthService) SearchUser(ctx context.Context, username string) (*model.UserSearch, error) {
+	if _, err := auth.GetLocalUser(ctx, username); err == nil {
 		return &model.UserSearch{
 			Username: username,
 			Type:     model.UserLocal,
 		}, nil
+	} else if !errors.Is(err, ErrUserNotFound) {
+		return nil, err
 	}
 
 	if auth.ldap != nil {
@@ -193,12 +196,12 @@ func (auth *AuthService) SearchUser(username string) (*model.UserSearch, error) 
 	return nil, ErrUserNotFound
 }
 
-func (auth *AuthService) CheckUserPassword(search model.UserSearch, password string) (err error) {
+func (auth *AuthService) CheckUserPassword(ctx context.Context, search model.UserSearch, password string) (err error) {
 	switch search.Type {
 	case model.UserLocal:
-		user := auth.GetLocalUser(search.Username)
-		if user == nil {
-			return ErrUserNotFound
+		user, err := auth.GetLocalUser(ctx, search.Username)
+		if err != nil {
+			return err
 		}
 		return bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(password))
 	case model.UserLDAP:
@@ -227,16 +230,29 @@ func (auth *AuthService) CheckUserPassword(search model.UserSearch, password str
 	return errors.New("user authentication failed")
 }
 
-func (auth *AuthService) GetLocalUser(username string) *model.LocalUser {
-	if auth.runtime.LocalUsers == nil {
-		return nil
+func (auth *AuthService) GetLocalUser(ctx context.Context, username string) (*model.LocalUser, error) {
+	user, err := auth.queries.GetUserByUsername(ctx, username)
+	if err != nil {
+		if errors.Is(err, repository.ErrNotFound) {
+			return nil, ErrUserNotFound
+		}
+		return nil, fmt.Errorf("failed to get local user: %w", err)
 	}
-	for _, user := range auth.runtime.LocalUsers {
-		if user.Username == username {
-			return &user
+
+	attributes := model.UserAttributes{}
+	if strings.TrimSpace(user.Attributes) != "" {
+		if err := json.Unmarshal([]byte(user.Attributes), &attributes); err != nil {
+			auth.log.App.Warn().Err(err).Str("username", user.Username).Msg("Failed to parse local user attributes, using empty attributes")
+			attributes = model.UserAttributes{}
 		}
 	}
-	return nil
+
+	return &model.LocalUser{
+		Username:   user.Username,
+		Password:   user.PasswordHash,
+		TOTPSecret: user.TotpSecret,
+		Attributes: attributes,
+	}, nil
 }
 
 func (auth *AuthService) GetLDAPUser(userDN string) (*model.LDAPUser, error) {
@@ -520,10 +536,6 @@ func (auth *AuthService) GetSession(ctx context.Context, uuid string) (*reposito
 	return &session, nil
 }
 
-func (auth *AuthService) LocalAuthConfigured() bool {
-	return len(auth.runtime.LocalUsers) > 0
-}
-
 func (auth *AuthService) LDAPAuthConfigured() bool {
 	return auth.ldap != nil
 }
@@ -642,7 +654,7 @@ func (auth *AuthService) ClearLoginAttempts() {
 }
 
 func (auth *AuthService) calculateLockdownLimit() int {
-	userCount := len(auth.runtime.LocalUsers)
+	userCount := 0
 
 	if auth.ldap != nil {
 		ldapUsers, err := auth.ldap.GetUserCount()

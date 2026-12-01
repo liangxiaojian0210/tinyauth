@@ -101,18 +101,8 @@ func (app *BootstrapApp) Setup() error {
 		return errors.New("session max lifetime cannot be less than session expiry")
 	}
 
-	// parse users
-	users, err := utils.GetUsers(app.config.Auth.Users, app.config.Auth.UsersFile, app.config.Auth.UserAttributes)
-
-	if err != nil {
-		return fmt.Errorf("failed to load users: %w", err)
-	}
-
-	if users != nil {
-		app.runtime.LocalUsers = *users
-	} else {
-		log.App.Debug().Msg("No local users found, local authentication will not be available")
-		app.runtime.LocalUsers = []model.LocalUser{}
+	if len(app.config.Auth.Users) > 0 || app.config.Auth.UsersFile != "" {
+		log.App.Warn().Msg("Local users from auth.users/auth.usersFile are ignored; insert users into the database instead")
 	}
 
 	// load oauth whitelist
@@ -251,13 +241,11 @@ func (app *BootstrapApp) Setup() error {
 		return configuredProviders[i].Name < configuredProviders[j].Name
 	})
 
-	if app.services.authService.LocalAuthConfigured() {
-		configuredProviders = append(configuredProviders, model.Provider{
-			Name:  "Local",
-			ID:    "local",
-			OAuth: false,
-		})
-	}
+	configuredProviders = append(configuredProviders, model.Provider{
+		Name:  "Local",
+		ID:    "local",
+		OAuth: false,
+	})
 
 	if app.services.authService.LDAPAuthConfigured() {
 		configuredProviders = append(configuredProviders, model.Provider{

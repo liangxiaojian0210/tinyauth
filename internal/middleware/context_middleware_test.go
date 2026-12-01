@@ -18,7 +18,6 @@ import (
 	"github.com/tinyauthapp/tinyauth/internal/test"
 	"github.com/tinyauthapp/tinyauth/internal/utils"
 	"github.com/tinyauthapp/tinyauth/internal/utils/logger"
-	"golang.org/x/crypto/bcrypt"
 )
 
 func TestContextMiddleware(t *testing.T) {
@@ -26,13 +25,6 @@ func TestContextMiddleware(t *testing.T) {
 	log.Init()
 
 	cfg, runtime := test.CreateTestConfigs(t)
-
-	colonPasswd, err := bcrypt.GenerateFromPassword([]byte("pa:ss"), bcrypt.DefaultCost)
-	require.NoError(t, err)
-	runtime.LocalUsers = append(runtime.LocalUsers, model.LocalUser{
-		Username: "colonuser",
-		Password: string(colonPasswd),
-	})
 
 	seedSession := func(t *testing.T, queries repository.Store, params repository.CreateSessionParams) {
 		t.Helper()
@@ -287,12 +279,39 @@ func TestContextMiddleware(t *testing.T) {
 				assert.Nil(t, userCtx)
 			},
 		},
+		{
+			description: "Disabled local user invalidates existing session",
+			run: func(t *testing.T, args runArgs) {
+				_, err := args.queries.CreateUser(context.Background(), repository.CreateUserParams{
+					Username:     "disableduser",
+					PasswordHash: "hash",
+					Disabled:     true,
+				})
+				require.NoError(t, err)
+
+				params := repository.CreateSessionParams{
+					UUID:     "disabled-session",
+					Username: "disableduser",
+					Provider: "local",
+					Expiry:   time.Now().Add(time.Hour).Unix(),
+				}
+				_, err = args.queries.CreateSession(context.Background(), params)
+				require.NoError(t, err)
+
+				req := httptest.NewRequest("GET", "/", nil)
+				req.AddCookie(&http.Cookie{Name: runtime.SessionCookieName, Value: "disabled-session"})
+
+				userCtx, _ := args.do(req)
+				assert.Nil(t, userCtx)
+			},
+		},
 	}
 
 	ctx := context.TODO()
 	dg := ding.New(ctx)
 
 	store := memory.New()
+	test.SeedUsers(t, store)
 
 	policyEngine, err := service.NewPolicyEngine(service.PolicyEngineInput{
 		Log:    log,

@@ -76,6 +76,7 @@ func TestUserController(t *testing.T) {
 	}
 
 	store := memory.New()
+	test.SeedUsers(t, store)
 
 	type testCase struct {
 		description string

@@ -110,7 +110,7 @@ func (m *ContextMiddleware) Middleware() gin.HandlerFunc {
 				return
 			}
 
-			userContext, headers, err := m.basicAuth(username, password)
+			userContext, headers, err := m.basicAuth(c.Request.Context(), username, password)
 
 			if err != nil {
 				m.log.App.Error().Msgf("Error authenticating basic auth: %v", err)
@@ -168,10 +168,10 @@ func (m *ContextMiddleware) cookieAuth(ctx context.Context, uuid string, ip stri
 
 	switch userContext.Provider {
 	case model.ProviderLocal:
-		user := m.auth.GetLocalUser(userContext.Local.Username)
+		user, err := m.auth.GetLocalUser(ctx, userContext.Local.Username)
 
-		if user == nil {
-			return nil, nil, fmt.Errorf("local user not found")
+		if err != nil {
+			return nil, nil, fmt.Errorf("local user not found: %w", err)
 		}
 
 		userContext.Local.Attributes = user.Attributes
@@ -200,7 +200,7 @@ func (m *ContextMiddleware) cookieAuth(ctx context.Context, uuid string, ip stri
 
 		userContext.Tailscale = tailscaleContext
 	case model.ProviderLDAP:
-		search, err := m.auth.SearchUser(userContext.LDAP.Username)
+		search, err := m.auth.SearchUser(ctx, userContext.LDAP.Username)
 
 		if err != nil {
 			return nil, nil, fmt.Errorf("error searching for ldap user: %w", err)
@@ -252,7 +252,7 @@ func (m *ContextMiddleware) cookieAuth(ctx context.Context, uuid string, ip stri
 
 // basicAuth authenticates a local user and returns the user context with
 // any response headers to set.
-func (m *ContextMiddleware) basicAuth(username string, password string) (*model.UserContext, map[string]string, error) {
+func (m *ContextMiddleware) basicAuth(ctx context.Context, username string, password string) (*model.UserContext, map[string]string, error) {
 	headers := make(map[string]string)
 	errLocked := errors.New("account locked")
 	userContext := new(model.UserContext)
@@ -270,7 +270,7 @@ func (m *ContextMiddleware) basicAuth(username string, password string) (*model.
 		}
 
 		var err error
-		search, err = m.auth.SearchUser(username)
+		search, err = m.auth.SearchUser(ctx, username)
 
 		if err != nil {
 			if errors.Is(err, service.ErrUserNotFound) {
@@ -279,7 +279,7 @@ func (m *ContextMiddleware) basicAuth(username string, password string) (*model.
 			return fmt.Errorf("error searching for user: %w", err)
 		}
 
-		err = m.auth.CheckUserPassword(*search, password)
+		err = m.auth.CheckUserPassword(ctx, *search, password)
 
 		if err != nil {
 			m.auth.RecordLoginAttempt(username, false, actions)
@@ -287,9 +287,13 @@ func (m *ContextMiddleware) basicAuth(username string, password string) (*model.
 		}
 
 		if search.Type == model.UserLocal {
-			user := m.auth.GetLocalUser(username)
+			localUser, localErr := m.auth.GetLocalUser(ctx, username)
 
-			if user != nil && user.TOTPSecret != "" {
+			if localErr != nil {
+				return fmt.Errorf("error retrieving local user: %w", localErr)
+			}
+
+			if localUser.TOTPSecret != "" {
 				return fmt.Errorf("user with totp not allowed to login via basic auth: %s", username)
 			}
 		}
@@ -308,10 +312,10 @@ func (m *ContextMiddleware) basicAuth(username string, password string) (*model.
 
 	switch search.Type {
 	case model.UserLocal:
-		user := m.auth.GetLocalUser(username)
+		user, err := m.auth.GetLocalUser(ctx, username)
 
-		if user == nil {
-			return nil, nil, fmt.Errorf("user not found locally: %s", username)
+		if err != nil {
+			return nil, nil, fmt.Errorf("user not found locally: %w", err)
 		}
 
 		userContext.Local = &model.LocalContext{

@@ -1047,6 +1047,7 @@ func TestProxyController(t *testing.T) {
 	}
 
 	store := memory.New()
+	test.SeedUsers(t, store)
 
 	ctx := context.TODO()
 	dg := ding.New(ctx)

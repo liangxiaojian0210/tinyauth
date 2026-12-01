@@ -1,11 +1,13 @@
 package test
 
 import (
+	"context"
 	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 	"github.com/tinyauthapp/tinyauth/internal/model"
+	"github.com/tinyauthapp/tinyauth/internal/repository"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -192,43 +194,12 @@ func CreateTestConfigs(t *testing.T) (model.Config, model.RuntimeConfig) {
 		},
 	}
 
-	passwd, err := bcrypt.GenerateFromPassword([]byte("password"), bcrypt.DefaultCost)
-	require.NoError(t, err)
-
 	runtime := model.RuntimeConfig{
 		ConfiguredProviders: []model.Provider{
 			{
 				Name:  "Local",
 				ID:    "local",
 				OAuth: false,
-			},
-		},
-		LocalUsers: []model.LocalUser{
-			{
-				Username: "testuser",
-				Password: string(passwd),
-			},
-			{
-				Username:   "totpuser",
-				Password:   string(passwd),
-				TOTPSecret: TestingTOTPSecret,
-			},
-			{
-				Username: "attruser",
-				Password: string(passwd),
-				Attributes: model.UserAttributes{
-					Name:  "Alice Smith",
-					Email: "alice@example.com",
-				},
-			},
-			{
-				Username:   "attrtotpuser",
-				Password:   string(passwd),
-				TOTPSecret: TestingTOTPSecret,
-				Attributes: model.UserAttributes{
-					Name:  "Bob Jones",
-					Email: "bob@example.com",
-				},
 			},
 		},
 		CookieDomain:             "example.com",
@@ -238,4 +209,27 @@ func CreateTestConfigs(t *testing.T) (model.Config, model.RuntimeConfig) {
 	}
 
 	return config, runtime
+}
+
+func SeedUsers(t *testing.T, store repository.Store) {
+	t.Helper()
+
+	password, err := bcrypt.GenerateFromPassword([]byte("password"), bcrypt.DefaultCost)
+	require.NoError(t, err)
+
+	colonPassword, err := bcrypt.GenerateFromPassword([]byte("pa:ss"), bcrypt.DefaultCost)
+	require.NoError(t, err)
+
+	users := []repository.CreateUserParams{
+		{Username: "testuser", PasswordHash: string(password), Attributes: "{}"},
+		{Username: "totpuser", PasswordHash: string(password), TotpSecret: TestingTOTPSecret, Attributes: "{}"},
+		{Username: "attruser", PasswordHash: string(password), Attributes: `{"name":"Alice Smith","email":"alice@example.com"}`},
+		{Username: "attrtotpuser", PasswordHash: string(password), TotpSecret: TestingTOTPSecret, Attributes: `{"name":"Bob Jones","email":"bob@example.com"}`},
+		{Username: "colonuser", PasswordHash: string(colonPassword), Attributes: "{}"},
+	}
+
+	for _, user := range users {
+		_, err := store.CreateUser(context.Background(), user)
+		require.NoError(t, err)
+	}
 }
