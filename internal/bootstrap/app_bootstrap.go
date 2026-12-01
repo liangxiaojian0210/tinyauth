@@ -88,13 +88,18 @@ func (app *BootstrapApp) Setup() error {
 	app.log.App.Info().Msgf("Starting Tinyauth version: %s", model.Version)
 
 	// get app url
-	appURL, err := utils.SafeParseAppURL(app.config.AppURL)
+	appURL, basePath, err := utils.ResolveAppURL(app.config.AppURL, app.config.BasePath)
 
 	if err != nil {
-		return fmt.Errorf("failed to parse app url: %w", err)
+		return fmt.Errorf("failed to resolve app url: %w", err)
 	}
 
 	app.runtime.AppURL = appURL
+	app.runtime.BasePath = basePath
+
+	if basePath != "" && len(app.config.OAuth.Providers) > 0 {
+		log.App.Warn().Msg("OAuth login under TINYAUTH_BASE_PATH is not covered by this version")
+	}
 
 	// validate session config
 	if app.config.Auth.SessionMaxLifetime != 0 && app.config.Auth.SessionMaxLifetime < app.config.Auth.SessionExpiry {

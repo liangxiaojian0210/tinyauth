@@ -105,6 +105,7 @@ func NewDefaultConfiguration(runtimeEnv RuntimeEnv) *Config {
 
 type Config struct {
 	AppURL        string          `description:"The base URL where the app is hosted." yaml:"appUrl,omitempty"`
+	BasePath      string          `description:"Base path when Tinyauth is served under a subpath, e.g. /sso. Empty means root." yaml:"basePath,omitempty"`
 	ConfigFile    string          `description:"Path to config file." yaml:"-" gen:"include"`
 	LabelProvider string          `description:"Label provider to use for ACLs (auto, docker, kubernetes or none to disable). auto detects the environment." yaml:"labelProvider,omitempty"`
 	Database      DatabaseConfig  `description:"Database configuration." yaml:"database,omitempty"`

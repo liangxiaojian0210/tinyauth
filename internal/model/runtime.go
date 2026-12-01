@@ -2,6 +2,7 @@ package model
 
 type RuntimeConfig struct {
 	AppURL                   string
+	BasePath                 string
 	UUID                     string
 	CookieDomain             string
 	SessionCookieName        string

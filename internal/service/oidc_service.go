@@ -198,6 +198,10 @@ func NewOIDCService(i OIDCServiceInput) (*OIDCService, error) {
 		return nil, nil
 	}
 
+	if i.Runtime.BasePath != "" {
+		return nil, errors.New("OIDC provider mode is not supported with TINYAUTH_BASE_PATH yet")
+	}
+
 	// Ensure issuer is https
 	uissuer, err := url.Parse(i.Runtime.AppURL)
 

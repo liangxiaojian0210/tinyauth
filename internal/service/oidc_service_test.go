@@ -202,3 +202,26 @@ func TestCompileUserinfo(t *testing.T) {
 		})
 	}
 }
+
+func TestNewOIDCServiceRejectsBasePath(t *testing.T) {
+	log := logger.NewLogger().WithTestConfig()
+	log.Init()
+
+	svc, err := NewOIDCService(OIDCServiceInput{
+		Log: log,
+		Config: &model.Config{
+			OIDC: model.OIDCConfig{
+				Clients: map[string]model.OIDCClientConfig{
+					"test": {ClientID: "test-client"},
+				},
+			},
+		},
+		Runtime: &model.RuntimeConfig{
+			AppURL:   "https://example.com/sso",
+			BasePath: "/sso",
+		},
+	})
+
+	assert.Nil(t, svc)
+	assert.ErrorContains(t, err, "not supported")
+}
