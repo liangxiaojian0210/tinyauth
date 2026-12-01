@@ -1,10 +1,10 @@
 # Tinyauth 构建与部署指导（单域名 + `/sso`，全容器）
 
-> **你的场景**：服务器只有一个对外 hostname 和一个对外 HTTPS 端口；该端口由现有 Nginx 容器接收，再按路径转发给多个业务容器。不能增加子域名，也不能把业务改到 `/app`。
+> **你的场景**：服务器只有一个对外 hostname 和一个对外 HTTPS 端口；该端口由现有 Nginx 容器接收，再按路径转发给多个业务容器。没有可用的额外 hostname，也不能把业务改到 `/app`。
 >
 > **目标**：业务保持在 `/app1/`、`/app2/` 等路径；Tinyauth 部署在 `/sso/`；用户存储在 PostgreSQL；所有服务容器化。
 >
-> 本文按这个场景编写。子域名模式和宿主机 Nginx 模式见附录 C、D。
+> 本文按这个场景编写。宿主机 Nginx 模式见附录 C；其他历史模式不再在本文展开。
 
 ---
 
@@ -536,19 +536,7 @@ location /sso/ {
 
 ---
 
-## 附录 C：子域名模式（备选）
-
-如果 IT 能增加 `auth.example.com` 子域名：
-
-- `TINYAUTH_APPURL=https://auth.example.com`；
-- `TINYAUTH_BASE_PATH` 留空；
-- 使用 [deploy/nginx/tinyauth.container.conf](../deploy/nginx/tinyauth.container.conf)；
-- 业务域名使用 `app.example.com`；
-- 其余步骤相同。
-
----
-
-## 附录 D：宿主机 Nginx 模式（备选）
+## 附录 C：宿主机 Nginx 模式（备选）
 
 Nginx 直接安装在宿主机时：
 
@@ -558,25 +546,24 @@ Nginx 直接安装在宿主机时：
 
 ---
 
-## 附录 E：文件清单
+## 附录 D：文件清单
 
 ```text
 deploy/
-├── docker-compose.tinyauth.yml    # 全容器部署（/sso 与子域名模式共用）
+├── docker-compose.tinyauth.yml    # 全容器部署（/sso）
 ├── docker-compose.yml             # 宿主机 Nginx 方案
 ├── env.example                    # 环境变量模板
 ├── nginx/
 │   ├── tinyauth.sso.conf          # 单域名 /sso 主配置
 │   ├── tinyauth.sso.test.conf     # 无域名测试环境（HTTP + hosts）
 │   ├── tinyauth-auth.inc          # 多业务 location 共用的鉴权片段
-│   ├── tinyauth.container.conf    # 子域名 + 容器化 Nginx
 │   └── tinyauth.conf              # 宿主机 Nginx
 └── README.md
 ```
 
 ---
 
-## 附录 F：无域名的测试环境
+## 附录 E：无域名的测试环境
 
 测试环境没有域名时，**不能**直接用 IP 作为 `TINYAUTH_APPURL`：
 
@@ -667,6 +654,6 @@ docker run -d --name whoami --network <network> traefik/whoami
 
 ---
 
-## 附录 G：与开发栈的区别
+## 附录 F：与开发栈的区别
 
 `docker-compose.dev.yml` 是本地开发栈：Traefik + Vite + SQLite + air 热重载。它**不用于**本文的部署，也不验证你的 Nginx 和 PostgreSQL。不要混用。
