@@ -84,6 +84,7 @@ func TestGetStringList(t *testing.T) {
 	assert.Equal(t, []string{}, values)
 
 	values, err = utils.GetStringList(nil, "/tmp/non_existing_list_file")
-	assert.ErrorContains(t, err, "no such file or directory")
+	assert.Error(t, err)
+	assert.True(t, os.IsNotExist(err))
 	assert.Equal(t, []string{}, values)
 }

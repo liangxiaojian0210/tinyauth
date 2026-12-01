@@ -9,39 +9,6 @@ import (
 	"github.com/tinyauthapp/tinyauth/internal/model"
 )
 
-func ParseUsers(usersStr []string, userAttributes map[string]model.UserAttributes) (*[]model.LocalUser, error) {
-	var users []model.LocalUser
-
-	if len(usersStr) == 0 {
-		return nil, nil
-	}
-
-	for _, user := range usersStr {
-		if strings.TrimSpace(user) == "" {
-			continue
-		}
-		parsed, err := ParseUser(strings.TrimSpace(user))
-		if err != nil {
-			return nil, err
-		}
-		if attrs, ok := userAttributes[parsed.Username]; ok {
-			parsed.Attributes = attrs
-		}
-		users = append(users, *parsed)
-	}
-
-	return &users, nil
-}
-
-func GetUsers(usersCfg []string, usersPath string, userAttributes map[string]model.UserAttributes) (*[]model.LocalUser, error) {
-	usersStr, err := GetStringList(usersCfg, usersPath)
-	if err != nil {
-		return nil, err
-	}
-
-	return ParseUsers(usersStr, userAttributes)
-}
-
 func ParseUser(userStr string) (*model.LocalUser, error) {
 	if strings.Contains(userStr, "$$") {
 		userStr = strings.ReplaceAll(userStr, "$$", "$")

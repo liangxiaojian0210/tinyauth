@@ -119,9 +119,12 @@ func generateTotpCmd() *cli.Command {
 		fmt.Print(colors.blue.Render(secret))
 		fmt.Print("\n\n")
 
-		fmt.Printf("Finally, add your user '%s' back to your configuration: ", user.Username)
+		fmt.Printf("Finally, set this user's totp_secret in the users table: ")
 		fmt.Print(colors.blue.Render(userStr))
 		fmt.Print("\n")
+		escapedUsername := strings.ReplaceAll(user.Username, "'", "''")
+		escapedSecret := strings.ReplaceAll(user.TOTPSecret, "'", "''")
+		fmt.Printf("UPDATE users SET totp_secret = '%s' WHERE username = '%s';\n", escapedSecret, escapedUsername)
 
 		return nil
 	}

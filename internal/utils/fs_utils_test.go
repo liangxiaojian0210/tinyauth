@@ -27,6 +27,7 @@ func TestReadFile(t *testing.T) {
 
 	// Non-existing file
 	content, err = ReadFile("/tmp/non_existing_file")
-	assert.ErrorContains(t, err, "no such file or directory")
+	assert.Error(t, err)
+	assert.True(t, os.IsNotExist(err))
 	assert.Equal(t, "", content)
 }

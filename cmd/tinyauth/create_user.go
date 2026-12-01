@@ -8,13 +8,11 @@ import (
 
 	"charm.land/huh/v2"
 	"github.com/tinyauthapp/paerser/cli"
-	"github.com/tinyauthapp/tinyauth/internal/model"
 	"golang.org/x/crypto/bcrypt"
 )
 
 type CreateUserConfig struct {
 	Interactive bool   `description:"Create a user interactively."`
-	Docker      bool   `description:"Format output for docker."`
 	Username    string `description:"Username."`
 	Password    string `description:"Password."`
 }
@@ -22,7 +20,6 @@ type CreateUserConfig struct {
 func NewCreateUserConfig() *CreateUserConfig {
 	return &CreateUserConfig{
 		Interactive: false,
-		Docker:      false,
 		Username:    "",
 		Password:    "",
 	}
@@ -61,7 +58,6 @@ func createUserCmd() *cli.Command {
 						}
 						return nil
 					}),
-					huh.NewSelect[bool]().Title("Format the output for Docker?").Options(huh.NewOption("Yes", true), huh.NewOption("No", false)).Value(&tCfg.Docker),
 				),
 			)
 
@@ -87,55 +83,28 @@ func createUserCmd() *cli.Command {
 			return fmt.Errorf("failed to hash password: %w", err)
 		}
 
-		// Only the docker compose output needs $ escaped, the raw hash is correct everywhere else
 		passwdStr := string(passwd)
-		outputStr := passwdStr
-
-		if tCfg.Docker {
-			outputStr = strings.ReplaceAll(passwdStr, "$", "$$")
-		}
-
-		user := fmt.Sprintf("%s:%s", tCfg.Username, passwdStr)
-		escapedUser := fmt.Sprintf("%s:%s", tCfg.Username, outputStr)
 
 		buf := strings.Builder{}
 
-		// header
 		fmt.Fprintf(&buf, "Created user '%s'.\n\n", tCfg.Username)
-
-		// environment variable
-		fmt.Fprint(&buf, "Environment variable:\n\n")
-		renderToBuf(&buf, []kv{
-			{"TINYAUTH_AUTH_USERS", escapedUser},
-		}, "=")
-
-		// cli flags
-		fmt.Fprint(&buf, "\nCLI flags:\n\n")
-		renderToBuf(&buf, []kv{
-			{"--auth.users", user},
-		}, "=")
-
-		// yaml config
-		fmt.Fprint(&buf, "\nYAML config:\n\n")
-
-		err = renderYamlToBuf(&buf, &model.Config{
-			Auth: model.AuthConfig{
-				Users: []string{user},
-			},
-		})
-
-		if err != nil {
-			return fmt.Errorf("failed to render yaml config: %w", err)
-		}
-
-		buf.WriteString("\n")
-
-		// footer
-		fmt.Fprint(&buf, "Use your config option of choice to add the user to Tinyauth and then restart.")
+		fmt.Fprint(&buf, "Run the following SQL against the Tinyauth database:\n\n")
+		fmt.Fprintln(&buf, renderUserSQL(tCfg.Username, passwdStr, ""))
+		fmt.Fprint(&buf, "\n")
 
 		fmt.Println(buf.String())
 		return nil
 	}
 
 	return cmd
+}
+
+func renderUserSQL(username, passwordHash, totpSecret string) string {
+	escape := func(value string) string {
+		return strings.ReplaceAll(value, "'", "''")
+	}
+	return fmt.Sprintf(
+		"INSERT INTO users (username, password_hash, totp_secret, attributes, disabled)\nVALUES ('%s', '%s', '%s', '{}', false);",
+		escape(username), escape(passwordHash), escape(totpSecret),
+	)
 }
