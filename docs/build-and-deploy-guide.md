@@ -567,6 +567,7 @@ deploy/
 ├── env.example                    # 环境变量模板
 ├── nginx/
 │   ├── tinyauth.sso.conf          # 单域名 /sso 主配置
+│   ├── tinyauth.sso.test.conf     # 无域名测试环境（HTTP + hosts）
 │   ├── tinyauth-auth.inc          # 多业务 location 共用的鉴权片段
 │   ├── tinyauth.container.conf    # 子域名 + 容器化 Nginx
 │   └── tinyauth.conf              # 宿主机 Nginx
@@ -575,6 +576,97 @@ deploy/
 
 ---
 
-## 附录 F：与开发栈的区别
+## 附录 F：无域名的测试环境
+
+测试环境没有域名时，**不能**直接用 IP 作为 `TINYAUTH_APPURL`：
+
+- `SafeParseAppURL` 明确拒绝 IP 地址；
+- Cookie 域名计算要求 hostname 至少有两段（裸 `localhost` 不行）。
+
+推荐方案：使用一个假域名 + 客户端 hosts 文件 + HTTP。
+
+### G.1 配置
+
+选择 `app.example.com` 这类多段假域名，在**测试客户端**（浏览器所在机器）的 hosts 文件中加入：
+
+```text
+<server-ip> app.example.com
+```
+
+Windows：`C:\Windows\System32\drivers\etc\hosts`（需要管理员权限）。
+Linux/macOS：`/etc/hosts`。
+
+`deploy/.env`：
+
+```dotenv
+TINYAUTH_APPURL=http://app.example.com:8080
+TINYAUTH_BASE_PATH=/sso
+TINYAUTH_AUTH_SECURECOOKIE=false
+TINYAUTH_NETWORK=<nginx 所在网络>
+```
+
+> 如果 Nginx 容器对外映射的是 80，则 `TINYAUTH_APPURL` 不带 `:8080`。
+> 这里使用 HTTP，所以 `TINYAUTH_AUTH_SECURECOOKIE=false`；正式环境必须改回 HTTPS 并设为 `true`。
+
+### G.2 Nginx
+
+使用 [deploy/nginx/tinyauth.sso.test.conf](../deploy/nginx/tinyauth.sso.test.conf)：
+
+- `listen 80;`，无证书；
+- `server_name app.example.com;`
+- `/sso/` 剥前缀到 Tinyauth；
+- `/whoami/` 作为示例业务；
+- `/_tinyauth` 内部鉴权子请求。
+
+如果 Nginx 容器内监听 80，把它映射到宿主机的测试端口：
+
+```yaml
+ports:
+  - "8080:80"
+```
+
+### G.3 快速冒烟测试
+
+在同一 Docker 网络启动一个 whoami 容器：
+
+```bash
+docker run -d --name whoami --network <network> traefik/whoami
+```
+
+然后：
+
+1. 浏览器打开 `http://app.example.com:8080/whoami/`；
+2. 应跳转到 `http://app.example.com:8080/sso/login?...`；
+3. 用第 5 步创建的用户登录；
+4. 登录后回到 `/whoami/`，页面应显示 `Remote-User` 等头。
+
+### G.4 无法修改 hosts 时
+
+如果测试客户端不能修改 hosts：
+
+- 使用 `sslip.io` / `nip.io` 这类通配 DNS：
+  `http://app.<server-ip>.sslip.io:8080`
+  `TINYAUTH_APPURL=http://app.<server-ip>.sslip.io:8080`
+  （要求测试环境能访问公网 DNS）；
+- 或在测试环境内部署一个本地 DNS，把假域名解析到服务器 IP。
+
+### G.5 HTTPS（可选）
+
+如果测试环境需要 HTTPS：
+
+1. 用 `mkcert` 或自签证书为 `app.example.com` 生成证书；
+2. 在测试客户端信任该证书；
+3. Nginx 改为 `listen 443 ssl;` 并配置证书；
+4. `TINYAUTH_APPURL=https://app.example.com`，`TINYAUTH_AUTH_SECURECOOKIE=true`。
+
+### G.6 限制
+
+- 此模式只验证本地用户名密码 + TOTP + ForwardAuth；
+- OIDC Provider 在 `/sso` 下仍不支持；
+- OAuth 登录未纳入验证。
+
+---
+
+## 附录 G：与开发栈的区别
 
 `docker-compose.dev.yml` 是本地开发栈：Traefik + Vite + SQLite + air 热重载。它**不用于**本文的部署，也不验证你的 Nginx 和 PostgreSQL。不要混用。

@@ -7,6 +7,7 @@
 | 方式 | Compose | Nginx 配置 | 适用场景 |
 |---|---|---|---|
 | **单域名 + /sso（你的场景）** | `docker-compose.tinyauth.yml` | `nginx/tinyauth.sso.conf` + `nginx/tinyauth-auth.inc` | 只有一个 hostname/端口，不能加子域名 |
+| 无域名测试环境 | `docker-compose.tinyauth.yml` | `nginx/tinyauth.sso.test.conf` + `nginx/tinyauth-auth.inc` | 没有 DNS 域名，用假域名 + hosts |
 | 全容器 + 子域名 | `docker-compose.tinyauth.yml` | `nginx/tinyauth.container.conf` | 可以增加 `auth.example.com` |
 | 宿主机 Nginx | `docker-compose.yml` | `nginx/tinyauth.conf` | Nginx 直接装在宿主机 |
 
@@ -82,6 +83,26 @@ docker exec <nginx-container> \
 ```
 
 预期：健康检查返回 2xx；子请求返回 401 + `X-Tinyauth-Location`，且地址包含 `/sso/login`。
+
+---
+
+## 无域名测试环境
+
+测试环境没有域名时，不能用 IP 作为 `TINYAUTH_APPURL`（代码拒绝 IP），也不能用裸 `localhost`（Cookie 域名要求多段）。
+
+推荐：
+
+1. 在测试客户端的 hosts 文件中加入 `<server-ip> app.example.com`；
+2. `.env` 使用：
+   ```dotenv
+   TINYAUTH_APPURL=http://app.example.com:8080
+   TINYAUTH_BASE_PATH=/sso
+   TINYAUTH_AUTH_SECURECOOKIE=false
+   ```
+3. Nginx 使用 `nginx/tinyauth.sso.test.conf`（HTTP、`listen 80`）；
+4. 浏览器访问 `http://app.example.com:8080/sso/login`。
+
+完整步骤见 `docs/build-and-deploy-guide.md` 附录 F。
 
 ---
 
