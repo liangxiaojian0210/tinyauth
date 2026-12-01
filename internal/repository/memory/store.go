@@ -13,6 +13,7 @@ type Store struct {
 	sessions     map[string]repository.Session
 	oidcSessions map[string]repository.OidcSession
 	oidcConsents map[string]repository.OidcConsent
+	users        map[string]repository.User
 }
 
 // New returns a new empty in-memory Store.
@@ -21,5 +22,6 @@ func New() repository.Store {
 		sessions:     make(map[string]repository.Session),
 		oidcSessions: make(map[string]repository.OidcSession),
 		oidcConsents: make(map[string]repository.OidcConsent),
+		users:        make(map[string]repository.User),
 	}
 }

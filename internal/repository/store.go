@@ -33,4 +33,8 @@ type Store interface {
 	GetOIDCConsentByUsernameAndClientID(ctx context.Context, arg GetOIDCConsentByUsernameAndClientIDParams) (OidcConsent, error)
 	DeleteOIDCConsentByClientID(ctx context.Context, clientID string) error
 	ListOIDCConsents(ctx context.Context) ([]OidcConsent, error)
+
+	// Users
+	GetUserByUsername(ctx context.Context, username string) (User, error)
+	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 }

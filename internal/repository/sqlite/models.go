@@ -36,3 +36,11 @@ type Session struct {
 	OAuthName   string
 	OAuthSub    string
 }
+
+type User struct {
+	Username     string
+	PasswordHash string
+	TotpSecret   string
+	Attributes   string
+	Disabled     bool
+}

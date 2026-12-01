@@ -351,6 +351,52 @@ func TestMemoryStore(t *testing.T) {
 				assert.Equal(t, "client-b", consents[0].ClientID)
 			},
 		},
+		{
+			description: "Create and get user",
+			run: func(t *testing.T, s repository.Store) {
+				created, err := s.CreateUser(ctx, repository.CreateUserParams{
+					Username:     "alice",
+					PasswordHash: "hash",
+					Attributes:   `{"name":"Alice"}`,
+				})
+				require.NoError(t, err)
+				assert.Equal(t, "alice", created.Username)
+
+				got, err := s.GetUserByUsername(ctx, "alice")
+				require.NoError(t, err)
+				assert.Equal(t, created, got)
+			},
+		},
+		{
+			description: "Disabled user is not returned",
+			run: func(t *testing.T, s repository.Store) {
+				_, err := s.CreateUser(ctx, repository.CreateUserParams{
+					Username:     "disabled",
+					PasswordHash: "hash",
+					Disabled:     true,
+				})
+				require.NoError(t, err)
+
+				_, err = s.GetUserByUsername(ctx, "disabled")
+				assert.ErrorIs(t, err, repository.ErrNotFound)
+			},
+		},
+		{
+			description: "Duplicate user creation returns error",
+			run: func(t *testing.T, s repository.Store) {
+				_, err := s.CreateUser(ctx, repository.CreateUserParams{
+					Username:     "alice",
+					PasswordHash: "hash",
+				})
+				require.NoError(t, err)
+
+				_, err = s.CreateUser(ctx, repository.CreateUserParams{
+					Username:     "alice",
+					PasswordHash: "other",
+				})
+				assert.Error(t, err)
+			},
+		},
 	}
 
 	for _, test := range tests {

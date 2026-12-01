@@ -48,6 +48,14 @@ func (s *Store) CreateSession(ctx context.Context, arg repository.CreateSessionP
 	return repository.Session(r), nil
 }
 
+func (s *Store) CreateUser(ctx context.Context, arg repository.CreateUserParams) (repository.User, error) {
+	r, err := s.q.CreateUser(ctx, CreateUserParams(arg))
+	if err != nil {
+		return repository.User{}, mapErr(err)
+	}
+	return repository.User(r), nil
+}
+
 func (s *Store) DeleteExpiredOIDCSessions(ctx context.Context, arg repository.DeleteExpiredOIDCSessionsParams) error {
 	return mapErr(s.q.DeleteExpiredOIDCSessions(ctx, DeleteExpiredOIDCSessionsParams(arg)))
 }
@@ -106,6 +114,14 @@ func (s *Store) GetSession(ctx context.Context, uuid string) (repository.Session
 		return repository.Session{}, mapErr(err)
 	}
 	return repository.Session(r), nil
+}
+
+func (s *Store) GetUserByUsername(ctx context.Context, username string) (repository.User, error) {
+	r, err := s.q.GetUserByUsername(ctx, username)
+	if err != nil {
+		return repository.User{}, mapErr(err)
+	}
+	return repository.User(r), nil
 }
 
 func (s *Store) ListOIDCConsents(ctx context.Context) ([]repository.OidcConsent, error) {

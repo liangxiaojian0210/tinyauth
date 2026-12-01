@@ -103,3 +103,19 @@ type GetOIDCConsentByUsernameAndClientIDParams struct {
 	Username string
 	ClientID string
 }
+
+type User struct {
+	Username     string
+	PasswordHash string
+	TotpSecret   string
+	Attributes   string
+	Disabled     bool
+}
+
+type CreateUserParams struct {
+	Username     string
+	PasswordHash string
+	TotpSecret   string
+	Attributes   string
+	Disabled     bool
+}
