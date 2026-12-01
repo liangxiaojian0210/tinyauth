@@ -19,8 +19,12 @@ import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "./components/providers/theme-provider.tsx";
 import { AuthorizePage } from "./pages/authorize-page.tsx";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import axios from "axios";
+import { basePath } from "./lib/base-path";
 
 const queryClient = new QueryClient();
+
+axios.defaults.baseURL = basePath;
 
 createRoot(document.getElementById("root")!).render(
   <main>
@@ -30,7 +34,7 @@ createRoot(document.getElementById("root")!).render(
           <UserContextProvider>
             <TooltipProvider>
               <ThemeProvider defaultTheme="system" storageKey="tinyauth-theme">
-                <BrowserRouter>
+                <BrowserRouter basename={basePath || "/"}>
                   <Routes>
                     <Route element={<Layout />} errorElement={<ErrorPage />}>
                       <Route path="/" element={<App />} />
