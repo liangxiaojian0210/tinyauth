@@ -1,0 +1,75 @@
+# All-container deployment: Tinyauth + PostgreSQL join the existing
+# Nginx network. The existing Nginx container reaches Tinyauth as
+# http://tinyauth:3000 on the shared external network.
+#
+# Required values in deploy/.env:
+#   POSTGRES_PASSWORD
+#   TINYAUTH_APPURL
+#   TINYAUTH_NETWORK   (the Docker network shared with the Nginx container)
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: tinyauth
+      POSTGRES_USER: tinyauth
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?create deploy/.env from env.example}
+    volumes:
+      - tinyauth_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tinyauth -d tinyauth"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - tinyauth
+
+  tinyauth:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        VERSION: local
+        COMMIT_HASH: local
+        BUILD_TIMESTAMP: local
+        BUILD_TAGS: nomsgpack
+        LDFLAGS: -s -w
+    image: tinyauth:local
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      TINYAUTH_APPURL: ${TINYAUTH_APPURL:?set TINYAUTH_APPURL in deploy/.env}
+      TINYAUTH_BASE_PATH: ${TINYAUTH_BASE_PATH:-}
+
+      TINYAUTH_DATABASE_DRIVER: postgres
+      TINYAUTH_DATABASE_PATH: postgres://tinyauth:${POSTGRES_PASSWORD}@postgres:5432/tinyauth?sslmode=disable
+
+      TINYAUTH_AUTH_SECURECOOKIE: "true"
+      TINYAUTH_AUTH_SUBDOMAINSENABLED: "true"
+      TINYAUTH_OIDC_LEGACYSUBENABLED: "false"
+      TINYAUTH_LOG_STREAMS_AUDIT_ENABLED: "true"
+
+      # Optional: disable the anonymous heartbeat.
+      # TINYAUTH_ANALYTICS_ENABLED: "false"
+
+      # Optional: only needed for IP ACLs. Since Tinyauth sees the Nginx
+      # container IP, trust that address or its network intentionally.
+      # TINYAUTH_AUTH_TRUSTEDPROXIES: 172.20.0.10
+
+    # No ports: only containers on the shared network can reach Tinyauth.
+    networks:
+      - tinyauth
+      - proxy
+
+networks:
+  tinyauth:
+
+  proxy:
+    external: true
+    name: ${TINYAUTH_NETWORK:?set TINYAUTH_NETWORK in deploy/.env}
+
+volumes:
+  tinyauth_pgdata:
