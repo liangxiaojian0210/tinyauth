@@ -1,0 +1,33 @@
+services:
+  # nginx：统一 80 端口，托管前端资源并转发 /api 到后端
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "80:80"
+    networks:
+      - app-net
+      - tinyauth
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  # node express 后端，仅容器网络内可见
+  backend:
+    build: ./backend
+    environment:
+      - PORT=3001
+    networks:
+      - app-net
+    restart: unless-stopped
+
+networks:
+  app-net:
+    driver: bridge
+  # tinyauth 由独立项目（deploy）部署，这里引用其外部网络；
+  # 若 tinyauth 未接入，请先在外部执行：
+  #   docker network connect nginx-app_app-net <tinyauth容器名>
+  tinyauth:
+    external: true
+    name: deploy_tinyauth
