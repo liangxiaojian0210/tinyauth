@@ -12,7 +12,7 @@
 
 services:
   postgres:
-    image: postgres:17-alpine
+    image: mirror.houlang.cloud/dh/postgres:17-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: tinyauth
@@ -38,6 +38,7 @@ services:
         BUILD_TIMESTAMP: local
         BUILD_TAGS: nomsgpack
         LDFLAGS: -s -w
+        GOPROXY: ${GOPROXY:-https://goproxy.cn,direct}
     image: tinyauth:local
     restart: unless-stopped
     depends_on:
@@ -50,7 +51,7 @@ services:
       TINYAUTH_DATABASE_DRIVER: postgres
       TINYAUTH_DATABASE_PATH: postgres://tinyauth:${POSTGRES_PASSWORD}@postgres:5432/tinyauth?sslmode=disable
 
-      TINYAUTH_AUTH_SECURECOOKIE: "true"
+      TINYAUTH_AUTH_SECURECOOKIE: ${TINYAUTH_AUTH_SECURECOOKIE:-"true"}
       TINYAUTH_AUTH_SUBDOMAINSENABLED: "true"
       TINYAUTH_OIDC_LEGACYSUBENABLED: "false"
       TINYAUTH_LOG_STREAMS_AUDIT_ENABLED: "true"

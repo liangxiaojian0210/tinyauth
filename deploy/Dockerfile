@@ -1,5 +1,5 @@
 # Site builder
-FROM docker.1ms.run/node:26.10-alpine3.23 AS frontend-builder
+FROM mirror.houlang.cloud/dh/node:26.10-alpine3.23 AS frontend-builder
 
 WORKDIR /frontend
 
@@ -22,19 +22,21 @@ COPY ./frontend/vite.config.ts ./
 RUN pnpm run build
 
 # Builder
-FROM docker.1ms.run/golang:1.26-alpine3.23 AS builder
+FROM mirror.houlang.cloud/dh/golang:1.26-alpine3.23 AS builder
 
 ARG VERSION
 ARG COMMIT_HASH
 ARG BUILD_TIMESTAMP
 ARG LDFLAGS
 ARG BUILD_TAGS
+ARG GOPROXY=https://goproxy.cn,direct
 
 WORKDIR /tinyauth
 
 COPY go.mod ./
 COPY go.sum ./
 
+RUN go env -w GOPROXY=${GOPROXY}
 RUN go mod download
 
 COPY ./cmd ./cmd
@@ -49,7 +51,7 @@ RUN CGO_ENABLED=0 go build -tags "${BUILD_TAGS}" -ldflags "${LDFLAGS} \
     -o tinyauth ./cmd/tinyauth
 
 # Runner
-FROM docker.1ms.run/alpine:3.24 AS runner
+FROM mirror.houlang.cloud/dh/alpine:3.24 AS runner
 
 WORKDIR /tinyauth
 

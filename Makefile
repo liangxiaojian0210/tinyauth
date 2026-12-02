@@ -16,6 +16,9 @@ BUILD_TAGS = $(GIN_BUILD_TAGS)
 # Development vars
 DEV_COMPOSE := $(shell test -f "deploy/dev/docker-compose.test.yml" && echo "deploy/dev/docker-compose.test.yml" || echo "deploy/dev/docker-compose.yml" )
 
+# Go module proxy (override when building outside China, e.g. make docker GOPROXY=https://proxy.golang.org,direct)
+GOPROXY ?= https://goproxy.cn,direct
+
 .DEFAULT_GOAL := binary
 
 .PHONY: gen deps clean-data clean-webui webui binary binary-linux-amd64 binary-linux-arm64 test vet test-race dev sql generate docker docker-distroless tools
@@ -104,6 +107,7 @@ docker:
 		--build-arg=COMMIT_HASH=$(COMMIT_HASH) \
 		--build-arg=BUILD_TIMESTAMP=$(BUILD_TIMESTAMP) \
 		--build-arg=BUILD_TAGS=$(BUILD_TAGS) \
+		--build-arg=GOPROXY=$(GOPROXY) \
 		-f deploy/Dockerfile .
 
 # Docker image distroless
@@ -113,6 +117,7 @@ docker-distroless:
 		--build-arg=COMMIT_HASH=$(COMMIT_HASH) \
 		--build-arg=BUILD_TIMESTAMP=$(BUILD_TIMESTAMP) \
 		--build-arg=BUILD_TAGS=$(BUILD_TAGS) \
+		--build-arg=GOPROXY=$(GOPROXY) \
 		-f deploy/Dockerfile.distroless .
 
 # Lint the frontend

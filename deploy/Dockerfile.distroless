@@ -29,12 +29,14 @@ ARG COMMIT_HASH
 ARG BUILD_TIMESTAMP
 ARG LDFLAGS
 ARG BUILD_TAGS
+ARG GOPROXY=https://goproxy.cn,direct
 
 WORKDIR /tinyauth
 
 COPY go.mod ./
 COPY go.sum ./
 
+RUN go env -w GOPROXY=${GOPROXY}
 RUN go mod download
 
 COPY ./cmd ./cmd/

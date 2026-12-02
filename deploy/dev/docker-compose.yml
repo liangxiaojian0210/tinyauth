@@ -37,6 +37,7 @@ services:
         - VERSION=development
         - COMMIT_HASH=development
         - BUILD_TIMESTAMP=000-00-00T00:00:00Z
+        - GOPROXY=${GOPROXY:-https://goproxy.cn,direct}
     env_file: ../../.env
     volumes:
       - ../../internal:/tinyauth/internal
